@@ -19,7 +19,7 @@
     'Ñ': 'eñe',
     O: 'o',
     P: 'pe',
-    Q: 'cu',
+    Q: 'cú',
     R: 'erre',
     S: 'ese',
     T: 'te',
@@ -382,8 +382,8 @@
     const letterName = SPOKEN_LETTER_NAMES[question.letter] || question.letter;
     const prefix =
       question.matchType === 'contains'
-        ? 'Contiene la ' + letterName + '.'
-        : 'Empieza por la ' + letterName + '.';
+        ? 'Contiene la ' + letterName + ':'
+        : 'Empieza por la ' + letterName + ':';
     return prefix + ' ' + question.clue;
   }
 
