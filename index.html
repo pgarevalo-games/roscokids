@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RoscoKids — Pasapalabra por voz para 1 o 2 jugadores</title>
+  <title>RoscoKids — Juego del Rosco por voz para 1 o 2 jugadores</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="css/styles.css?v=5" />
+  <link rel="stylesheet" href="css/styles.css?v=6" />
 </head>
 <body>
   <div class="studio-backdrop" aria-hidden="true"></div>
@@ -22,7 +22,7 @@
       </div>
       <div class="brand-text">
         <h1 class="brand-title" data-i18n="appTitle">RoscoKids</h1>
-        <p class="brand-subtitle" data-i18n="appSubtitle">Pasapalabra por voz para 1 o 2 jugadores</p>
+        <p class="brand-subtitle" data-i18n="appSubtitle">Juego del Rosco por voz para 1 o 2 jugadores</p>
       </div>
     </div>
 
@@ -259,7 +259,7 @@
             <label class="toggle-row">
               <span class="toggle-copy">
                 <strong data-i18n="micLabel">Micrófono (reconocimiento de voz)</strong>
-                <small data-i18n="micHint">Escucha respuestas y detecta «pasapalabra»</small>
+                <small data-i18n="micHint">Escucha respuestas y detecta «paso» o «siguiente»</small>
               </span>
               <input type="checkbox" id="toggle-mic" checked />
               <span class="toggle-switch" aria-hidden="true"></span>
@@ -422,7 +422,7 @@
           <div class="transcript-strip">
             <span class="transcript-tag" data-i18n="transcriptLabel">Lo que se escucha</span>
             <span id="live-transcript-text" class="transcript-text is-placeholder">
-              Di tu respuesta o «pasapalabra»...
+              Di tu respuesta o «paso»...
             </span>
           </div>
         </div>
@@ -452,7 +452,7 @@
           </button>
           <button type="button" id="btn-override-pass" class="host-btn host-pass">
             <span aria-hidden="true">↻</span>
-            <span data-i18n="overridePasapalabra">Pasapalabra</span>
+            <span data-i18n="overridePass">Paso</span>
             <kbd>P</kbd>
           </button>
           <button type="button" id="btn-override-undo" class="host-btn host-neutral" disabled>
@@ -561,16 +561,16 @@
       }
     }, true);
   </script>
-  <script charset="UTF-8" src="js/i18n.js?v=5"></script>
-  <script charset="UTF-8" src="js/storage.js?v=5"></script>
-  <script charset="UTF-8" src="js/questions.js?v=5"></script>
-  <script charset="UTF-8" src="js/matcher.js?v=5"></script>
-  <script charset="UTF-8" src="js/audio.js?v=5"></script>
-  <script charset="UTF-8" src="js/speech.js?v=5"></script>
-  <script charset="UTF-8" src="js/camera.js?v=5"></script>
-  <script charset="UTF-8" src="js/wheel.js?v=5"></script>
-  <script charset="UTF-8" src="js/gameEngine.js?v=5"></script>
-  <script charset="UTF-8" src="js/app.js?v=5"></script>
+  <script charset="UTF-8" src="js/i18n.js?v=6"></script>
+  <script charset="UTF-8" src="js/storage.js?v=6"></script>
+  <script charset="UTF-8" src="js/questions.js?v=6"></script>
+  <script charset="UTF-8" src="js/matcher.js?v=6"></script>
+  <script charset="UTF-8" src="js/audio.js?v=6"></script>
+  <script charset="UTF-8" src="js/speech.js?v=6"></script>
+  <script charset="UTF-8" src="js/camera.js?v=6"></script>
+  <script charset="UTF-8" src="js/wheel.js?v=6"></script>
+  <script charset="UTF-8" src="js/gameEngine.js?v=6"></script>
+  <script charset="UTF-8" src="js/app.js?v=6"></script>
   <script>
     setTimeout(function () {
       if (!window.RoscoKids || !window.RoscoKids._appBooted) {

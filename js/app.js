@@ -667,14 +667,14 @@
 
     const candidateList = Array.isArray(alternatives) && alternatives.length > 0 ? alternatives : [primaryText];
 
-    // Check every recognition alternative: prioritize 'pasapalabra' or 'correct' hits
+    // Check every recognition alternative: prioritize 'pass' or 'correct' hits
     let bestEval = null;
     for (const alt of candidateList) {
       const evaluated = Matcher.evaluateAnswer(alt, activeEntry.question, {
         age: activePlayer.age,
         isAdult: activePlayer.type === 'adult'
       });
-      if (evaluated.outcome === 'pasapalabra') {
+      if (evaluated.outcome === 'pass') {
         bestEval = evaluated;
         break;
       }
@@ -728,9 +728,9 @@
       );
     } else {
       ringFlashState = 'passed';
-      soundEngine.playPasapalabra();
+      soundEngine.playPass();
       showFeedbackToast(
-        res.isLastLetterPass ? '↻ ' + strings.feedbackLastLetter : '↻ ' + strings.feedbackPasapalabra,
+        res.isLastLetterPass ? '↻ ' + strings.feedbackLastLetter : '↻ ' + strings.feedbackPass,
         'pass',
         1300
       );
@@ -1415,7 +1415,7 @@
 
     elBtnCorrect.addEventListener('click', () => applyOutcome('correct'));
     elBtnWrong.addEventListener('click', () => applyOutcome('wrong'));
-    elBtnPass.addEventListener('click', () => applyOutcome('pasapalabra'));
+    elBtnPass.addEventListener('click', () => applyOutcome('pass'));
     elBtnUndo.addEventListener('click', () => handleUndo());
     elBtnPeek.addEventListener('click', () => {
       isPeekingClue = !isPeekingClue;
@@ -1482,7 +1482,7 @@
         applyOutcome('wrong');
       } else if (key === 'p' || key === ' ') {
         e.preventDefault();
-        applyOutcome('pasapalabra');
+        applyOutcome('pass');
       } else if (key === 'r') {
         e.preventDefault();
         deliverCurrentClue(false);

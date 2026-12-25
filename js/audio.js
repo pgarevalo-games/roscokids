@@ -83,7 +83,7 @@
         playTone(311.13, 0.0, 0.18, { type: 'triangle', volume: 0.16, endFreq: 277.18 });
         playTone(233.08, 0.16, 0.28, { type: 'sine', volume: 0.18, endFreq: 196.0 });
       },
-      playPasapalabra() {
+      playPass() {
         playTone(587.33, 0.0, 0.12, { type: 'sine', volume: 0.13, endFreq: 493.88 });
         playTone(440.0, 0.1, 0.16, { type: 'triangle', volume: 0.13, endFreq: 523.25 });
       },

@@ -27,16 +27,12 @@
 
   const LEADING_ARTICLES = ['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas'];
 
-  const PASAPALABRA_CONTAINED_PHRASES = [
-    'pasapalabra',
-    'pasa palabra',
-    'paso palabra',
-    'pasapalabras',
-    'pasar palabra',
-    'pasa la palabra',
-    'paso la palabra',
+  const PASS_CONTAINED_PHRASES = [
     'paso turno',
     'pasar turno',
+    'paso letra',
+    'pasar letra',
+    'pasa letra',
     'siguiente letra',
     'siguiente palabra',
     'la siguiente',
@@ -48,7 +44,7 @@
   ];
 
   // Treated as pass when said on their own (or with simple hesitation fillers like "eh", "pues", "mmm")
-  const PASAPALABRA_STANDALONE_WORDS = ['paso', 'pasar', 'siguiente', 'saltar', 'salta'];
+  const PASS_STANDALONE_WORDS = ['paso', 'pasar', 'siguiente', 'saltar', 'salta'];
 
   /**
    * Normalizes Spanish text:
@@ -175,41 +171,20 @@
     return word;
   }
 
-  function isPasapalabra(transcript) {
+  function isPassPhrase(transcript) {
     const norm = normalizeText(transcript);
     if (!norm) return false;
 
     const stripped = stripFillersAndArticles(norm);
 
-    for (const phrase of PASAPALABRA_CONTAINED_PHRASES) {
+    for (const phrase of PASS_CONTAINED_PHRASES) {
       if (norm === phrase || containsWholePhrase(norm, phrase)) {
         return true;
       }
     }
 
-    for (const word of PASAPALABRA_STANDALONE_WORDS) {
+    for (const word of PASS_STANDALONE_WORDS) {
       if (norm === word || stripped === word) {
-        return true;
-      }
-    }
-
-    // Check compact no-space form for fuzzy ASR variants like "pasaplabra" / "pasa palara"
-    const compact = norm.replace(/\s+/g, '');
-    if (compact.length >= 9 && compact.length <= 14) {
-      if (levenshtein(compact, 'pasapalabra') <= 2) {
-        return true;
-      }
-    }
-
-    // Also check last 1-2 words
-    const tokens = norm.split(' ');
-    const lastWord = tokens[tokens.length - 1];
-    if (lastWord && lastWord.length >= 9 && levenshtein(lastWord, 'pasapalabra') <= 2) {
-      return true;
-    }
-    if (tokens.length >= 2) {
-      const lastTwo = tokens.slice(-2).join('');
-      if (lastTwo.length >= 9 && lastTwo.length <= 13 && levenshtein(lastTwo, 'pasapalabra') <= 2) {
         return true;
       }
     }
@@ -311,7 +286,7 @@
 
   /**
    * Evaluates a spoken transcript against the active question.
-   * Returns: { outcome: 'empty' | 'pasapalabra' | 'correct' | 'wrong', normalized, reason?, matchedTerm? }
+   * Returns: { outcome: 'empty' | 'pass' | 'correct' | 'wrong', normalized, reason?, matchedTerm? }
    */
   function evaluateAnswer(transcript, question, options) {
     const normFull = normalizeText(transcript);
@@ -323,8 +298,8 @@
     const expectedNorm = question && question.answer ? normalizeText(question.answer) : '';
 
     // Never treat the exact expected answer as a pass if a custom question uses one of those words
-    if ((!expectedNorm || (normFull !== expectedNorm && normStripped !== expectedNorm)) && isPasapalabra(normFull)) {
-      return { outcome: 'pasapalabra', normalized: normFull, reason: 'keyword' };
+    if ((!expectedNorm || (normFull !== expectedNorm && normStripped !== expectedNorm)) && isPassPhrase(normFull)) {
+      return { outcome: 'pass', normalized: normFull, reason: 'keyword' };
     }
 
     if (!question || !question.answer) {
@@ -357,7 +332,7 @@
     normalizeText,
     stripFillersAndArticles,
     levenshtein,
-    isPasapalabra,
+    isPassPhrase,
     evaluateAnswer,
     initialsCompatible
   };

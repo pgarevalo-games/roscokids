@@ -1,13 +1,13 @@
-# RoscoKids — Voice-First 1- or 2-Player Pasapalabra
+# RoscoKids — Voice-First 1- or 2-Player Alphabet Wheel
 
-A zero-dependency static web application (vanilla HTML, CSS, and JavaScript) for a **1- or 2-player** Spanish **Pasapalabra** ("El Rosco") game built for kids ages **4 to 16** and **adults** (with **Easy**, **Medium**, and **Hard** difficulty levels). Every clue is spoken aloud via the Web Speech API while written clues stay hidden/blurred by default so players listen and answer by voice instead of reading.
+A zero-dependency static web application (vanilla HTML, CSS, and JavaScript) for a **1- or 2-player** Spanish **alphabet wheel** ("El Rosco") quiz game built for kids ages **4 to 16** and **adults** (with **Easy**, **Medium**, and **Hard** difficulty levels). Every clue is spoken aloud via the Web Speech API while written clues stay hidden/blurred by default so players listen and answer by voice instead of reading.
 
 ## Highlights
 
 - **1-Player Solo or 2-Player Duel**: Switch between **1 Jugador** (solo challenge against the clock) and **2 Jugadores** (turn-based duel with independent clocks and wheels). Each contestant can be configured independently as a **Kid/Teen (ages 4–16)** or an **Adult (Easy / Medium / Hard)**, with their own Spanish alphabet wheel (`A–Z` + optional `Ñ`, with optional simplification of `K, W, X` for ages 4–7 only). Two players on the same age bracket or adult level receive distinct questions on every letter.
 - **Voice-First Gameplay**: Automatically speaks every clue in Spanish (`es-ES`, selectable voice, adjustable rate & pitch) with clean cancellation on turn switches, pauses, replays, and restarts so audio never overlaps. Written clues stay hidden/blurred in Voice-Only Mode.
-- **Live Camera Hub & Speech Recognition**: Displays the active contestant's circular webcam feed inside the center of their wheel (with graceful fallback avatars if denied/unavailable) and listens for spoken answers and `"pasapalabra"` while automatically muting recognition during clue playback so the app never transcribes itself.
-- **Adult Host Overrides & Shortcuts**: Discrete host bar + keyboard shortcuts (`C`/`1` Correct, `W`/`2` Wrong, `P`/`Space` Pasapalabra, `R` Replay Clue, `Z` Undo, `V` Peek Clue/Answer, `Esc` Pause) make it effortless to fix speech misrecognitions mid-match.
+- **Live Camera Hub & Speech Recognition**: Displays the active contestant's circular webcam feed inside the center of their wheel (with graceful fallback avatars if denied/unavailable) and listens for spoken answers and pass phrases (`"paso"`, `"siguiente"`, `"no lo sé"`, `"saltar"`, etc.) while automatically muting recognition during clue playback so the app never transcribes itself.
+- **Adult Host Overrides & Shortcuts**: Discrete host bar + keyboard shortcuts (`C`/`1` Correct, `W`/`2` Wrong, `P`/`Space` Pass, `R` Replay Clue, `Z` Undo, `V` Peek Clue/Answer, `Esc` Pause) make it effortless to fix speech misrecognitions mid-match.
 - **Zero External Dependencies**: Pure vanilla HTML/CSS/JS, procedural Web Audio API sound effects, `localStorage` config persistence, bilingual `ES / EN` interface toggle, and ready for GitHub Pages.
 
 ## Deploying to GitHub Pages
@@ -74,7 +74,7 @@ node tests/run-tests.js
 │   ├── i18n.js         # ES/EN UI strings & Spanish TTS letter pronunciation map
 │   ├── storage.js      # localStorage settings persistence & clamping
 │   ├── questions.js    # Age-bracketed Spanish question bank & wheel builder
-│   ├── matcher.js      # Accent normalization, "pasapalabra" & fuzzy pronunciation matcher
+│   ├── matcher.js      # Accent normalization, pass-phrase & fuzzy pronunciation matcher
 │   ├── audio.js        # Procedural Web Audio API sound effects
 │   ├── speech.js       # Web Speech TTS queue/cancellation + SpeechRecognition controller
 │   ├── camera.js       # Single-stream getUserMedia webcam hub controller
