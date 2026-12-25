@@ -13,7 +13,7 @@
    * Renders and incrementally updates a circular Rosco alphabet wheel with a
    * central circular hub (live video feed when active, styled avatar fallback otherwise).
    */
-  function createWheelView(containerEl, playerIndex, onRetryCamera) {
+  function createWheelView(containerEl, playerIndex, onRetryCamera, onHubTap) {
     let letterNodes = [];
     let videoEl = null;
     let hubRingEl = null;
@@ -42,6 +42,10 @@
 
       const mediaWrap = document.createElement('div');
       mediaWrap.className = 'rosco-hub-media';
+      mediaWrap.addEventListener('click', (ev) => {
+        if (ev.target && ev.target.closest && ev.target.closest('.hub-retry-cam-btn')) return;
+        if (typeof onHubTap === 'function') onHubTap(playerIndex);
+      });
 
       videoEl = document.createElement('video');
       videoEl.className = 'rosco-hub-video';

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RoscoKids — Juego del Rosco por voz para 1 o 2 jugadores</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="css/styles.css?v=8" />
+  <link rel="stylesheet" href="css/styles.css?v=9" />
 </head>
 <body>
   <div class="studio-backdrop" aria-hidden="true"></div>
@@ -207,11 +207,15 @@
             <div class="field-group">
               <label data-i18n="timePerPlayerLabel">Tiempo por jugador</label>
               <div id="time-presets" class="pill-selector" role="radiogroup" aria-label="Time per player">
-                <button type="button" class="preset-pill" data-time="90">90 s</button>
-                <button type="button" class="preset-pill" data-time="120">120 s</button>
-                <button type="button" class="preset-pill is-selected" data-time="150">150 s</button>
+                <button type="button" class="preset-pill" data-time="150">150 s</button>
                 <button type="button" class="preset-pill" data-time="180">180 s</button>
-                <button type="button" class="preset-pill" data-time="240">240 s</button>
+                <button type="button" class="preset-pill is-selected" data-time="240">240 s</button>
+                <button type="button" class="preset-pill" data-time="300">300 s</button>
+                <button type="button" class="preset-pill" data-time="360">360 s</button>
+                <button type="button" class="preset-pill preset-unlimited" data-time="0">
+                  <span aria-hidden="true">∞</span>
+                  <span data-i18n="unlimitedLabel">Sin límite</span>
+                </button>
               </div>
             </div>
 
@@ -287,9 +291,9 @@
                 <div class="field-group">
                   <label for="range-rate">
                     <span data-i18n="speechRateLabel">Velocidad de voz</span>
-                    <span id="rate-value" class="slider-val">0.95x</span>
+                    <span id="rate-value" class="slider-val">1.05x</span>
                   </label>
-                  <input type="range" id="range-rate" min="0.7" max="1.3" step="0.05" value="0.95" />
+                  <input type="range" id="range-rate" min="0.7" max="1.3" step="0.05" value="1.05" />
                 </div>
 
                 <div class="field-group">
@@ -428,6 +432,11 @@
         </div>
 
         <div class="console-replay-col">
+          <button type="button" id="btn-answer-now" class="answer-now-btn hidden">
+            <span class="replay-icon" aria-hidden="true">🎙️</span>
+            <span data-i18n="answerNowBtn">Responder ya</span>
+            <kbd class="kbd-hint">Enter</kbd>
+          </button>
           <button type="button" id="btn-replay-clue" class="replay-btn">
             <span class="replay-icon" aria-hidden="true">🔊</span>
             <span data-i18n="replayAudioBtn">Repetir audio</span>
@@ -561,24 +570,24 @@
       }
     }, true);
   </script>
-  <script charset="UTF-8" src="js/i18n.js?v=8"></script>
-  <script charset="UTF-8" src="js/storage.js?v=8"></script>
-  <script charset="UTF-8" src="js/questions.js?v=8"></script>
-  <script charset="UTF-8" src="js/questions-extra.js?v=8"></script>
-  <script charset="UTF-8" src="js/bank/kids-4-6.js?v=8"></script>
-  <script charset="UTF-8" src="js/bank/kids-7-9.js?v=8"></script>
-  <script charset="UTF-8" src="js/bank/kids-10-12.js?v=8"></script>
-  <script charset="UTF-8" src="js/bank/kids-13-plus.js?v=8"></script>
-  <script charset="UTF-8" src="js/bank/adult-easy.js?v=8"></script>
-  <script charset="UTF-8" src="js/bank/adult-medium.js?v=8"></script>
-  <script charset="UTF-8" src="js/bank/adult-hard.js?v=8"></script>
-  <script charset="UTF-8" src="js/matcher.js?v=8"></script>
-  <script charset="UTF-8" src="js/audio.js?v=8"></script>
-  <script charset="UTF-8" src="js/speech.js?v=8"></script>
-  <script charset="UTF-8" src="js/camera.js?v=8"></script>
-  <script charset="UTF-8" src="js/wheel.js?v=8"></script>
-  <script charset="UTF-8" src="js/gameEngine.js?v=8"></script>
-  <script charset="UTF-8" src="js/app.js?v=8"></script>
+  <script charset="UTF-8" src="js/i18n.js?v=9"></script>
+  <script charset="UTF-8" src="js/storage.js?v=9"></script>
+  <script charset="UTF-8" src="js/questions.js?v=9"></script>
+  <script charset="UTF-8" src="js/questions-extra.js?v=9"></script>
+  <script charset="UTF-8" src="js/bank/kids-4-6.js?v=9"></script>
+  <script charset="UTF-8" src="js/bank/kids-7-9.js?v=9"></script>
+  <script charset="UTF-8" src="js/bank/kids-10-12.js?v=9"></script>
+  <script charset="UTF-8" src="js/bank/kids-13-plus.js?v=9"></script>
+  <script charset="UTF-8" src="js/bank/adult-easy.js?v=9"></script>
+  <script charset="UTF-8" src="js/bank/adult-medium.js?v=9"></script>
+  <script charset="UTF-8" src="js/bank/adult-hard.js?v=9"></script>
+  <script charset="UTF-8" src="js/matcher.js?v=9"></script>
+  <script charset="UTF-8" src="js/audio.js?v=9"></script>
+  <script charset="UTF-8" src="js/speech.js?v=9"></script>
+  <script charset="UTF-8" src="js/camera.js?v=9"></script>
+  <script charset="UTF-8" src="js/wheel.js?v=9"></script>
+  <script charset="UTF-8" src="js/gameEngine.js?v=9"></script>
+  <script charset="UTF-8" src="js/app.js?v=9"></script>
   <script>
     setTimeout(function () {
       if (!window.RoscoKids || !window.RoscoKids._appBooted) {

@@ -94,7 +94,11 @@
   }
 
   function canPlayerContinue(player) {
-    return !player.finished && player.remainingTime > 0 && countUnresolved(player.wheel) > 0;
+    return (
+      !player.finished &&
+      (player.remainingTime === null || player.remainingTime > 0) &&
+      countUnresolved(player.wheel) > 0
+    );
   }
 
   /**
@@ -112,6 +116,9 @@
       includeNye: config.includeNye !== false,
       simplifyYounger: Boolean(config.simplifyYounger)
     };
+
+    const unlimitedTime = Number(config.timePerPlayer) === 0;
+    const initialTime = unlimitedTime ? null : Math.max(1, Number(config.timePerPlayer) || 240);
 
     const players = indices.map((idx) => {
       const raw = config.players && config.players[idx] ? config.players[idx] : {};
@@ -134,7 +141,7 @@
         age: age,
         adultLevel: adultLevel,
         bracket: bracket,
-        remainingTime: Number(config.timePerPlayer) || 150,
+        remainingTime: initialTime,
         currentIndex: wheel.length > 0 ? 0 : -1,
         finished: wheel.length === 0,
         timedOut: false,
@@ -147,12 +154,13 @@
 
     return {
       playerCount: playerCount,
+      unlimitedTime: unlimitedTime,
       activePlayerIndex: 0,
       phase: 'transition', // 'transition' | 'playing' | 'paused' | 'finished'
       players: players,
       history: [],
       matchQuestionIds: matchQuestionIds,
-      timePerPlayer: Number(config.timePerPlayer) || 150
+      timePerPlayer: unlimitedTime ? 0 : initialTime
     };
   }
 
@@ -350,12 +358,12 @@
    * Advances ONLY the active player's clock. Returns timeout/end-match transitions if clock hits 0.
    */
   function tickClock(state, deltaSeconds) {
-    if (!state || state.phase !== 'playing') {
-      return { timedOut: false, matchEnded: false };
+    if (!state || state.phase !== 'playing' || state.unlimitedTime) {
+      return { timedOut: false, matchEnded: false, crossedSecond: false };
     }
     const player = getActivePlayer(state);
-    if (!player || player.finished) {
-      return { timedOut: false, matchEnded: false };
+    if (!player || player.finished || player.remainingTime === null) {
+      return { timedOut: false, matchEnded: false, crossedSecond: false };
     }
 
     const prevWhole = Math.ceil(player.remainingTime);
@@ -449,8 +457,8 @@
     const score1 = sameLength ? s1.correct : s1.correct / Math.max(1, s1.total);
     const wrong0 = sameLength ? s0.wrong : s0.wrong / Math.max(1, s0.total);
     const wrong1 = sameLength ? s1.wrong : s1.wrong / Math.max(1, s1.total);
-    const time0 = Math.round(p0.remainingTime * 10);
-    const time1 = Math.round(p1.remainingTime * 10);
+    const time0 = p0.remainingTime === null ? 0 : Math.round(p0.remainingTime * 10);
+    const time1 = p1.remainingTime === null ? 0 : Math.round(p1.remainingTime * 10);
 
     let winnerIndex = null;
     let reason = 'tie';

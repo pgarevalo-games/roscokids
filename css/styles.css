@@ -544,15 +544,24 @@ select:focus {
 
 .preset-pill {
   flex: 1 1 58px;
-  padding: 9px 10px;
+  padding: 9px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: rgba(8, 17, 42, 0.85);
   color: var(--text-muted);
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.preset-pill.preset-unlimited {
+  flex: 1.4 1 102px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
 
 .preset-pill.is-selected {
@@ -1005,6 +1014,7 @@ input[type="range"] {
 .rosco-hub[data-ring-state="speaking"] {
   background: linear-gradient(135deg, #fbbf24, #f59e0b);
   box-shadow: 0 0 34px rgba(251, 191, 36, 0.65);
+  cursor: pointer;
 }
 
 .rosco-hub[data-ring-state="listening"] {
@@ -1444,7 +1454,42 @@ input[type="range"] {
   color: #7dd3fc;
 }
 
-/* Prominent Replay Audio Button */
+/* Prominent Replay Audio & Interrupt-to-Answer Buttons */
+.console-replay-col {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.answer-now-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 126px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 2px solid #34d399;
+  background: linear-gradient(160deg, rgba(16, 185, 129, 0.42), rgba(5, 150, 105, 0.6));
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.36);
+  transition: transform 0.14s ease, background 0.14s ease;
+  animation: popToast 0.18s ease;
+}
+
+.answer-now-btn:hover {
+  background: linear-gradient(160deg, rgba(16, 185, 129, 0.58), rgba(5, 150, 105, 0.78));
+  transform: translateY(-2px);
+}
+
+.answer-now-btn:active {
+  transform: scale(0.96);
+}
+
 .replay-btn {
   display: flex;
   flex-direction: column;
@@ -1964,9 +2009,12 @@ kbd {
 
   .console-replay-col {
     grid-column: 1 / -1;
+    width: 100%;
   }
 
-  .replay-btn {
+  .replay-btn,
+  .answer-now-btn {
+    flex: 1;
     width: 100%;
     flex-direction: row;
     gap: 10px;
