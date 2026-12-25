@@ -646,15 +646,21 @@ test('Storage records, loads, and clears seen question history cleanly', () => {
   assert.deepStrictEqual(Storage.loadSeenQuestionIds(mockStorage), ['7-9:A:0']);
 });
 
-test('Spoken Spanish clues pronounce letter names explicitly (e.g. hache, eñe, i griega)', () => {
+test('Spoken Spanish clues pronounce letter names explicitly (e.g. hache, eñe, cú, i griega)', () => {
   const s1 = I18n.formatSpokenClue({ letter: 'Ñ', matchType: 'contains', clue: 'Fruta tropical.' });
-  assert.strictEqual(s1, 'Contiene la eñe. Fruta tropical.');
+  assert.strictEqual(s1, 'Contiene la eñe: Fruta tropical.');
 
   const s2 = I18n.formatSpokenClue({ letter: 'H', matchType: 'starts', clue: 'Postre frío.' });
-  assert.strictEqual(s2, 'Empieza por la hache. Postre frío.');
+  assert.strictEqual(s2, 'Empieza por la hache: Postre frío.');
 
   const s3 = I18n.formatSpokenClue({ letter: 'Y', matchType: 'starts', clue: 'Postre cremoso.' });
-  assert.strictEqual(s3, 'Empieza por la i griega. Postre cremoso.');
+  assert.strictEqual(s3, 'Empieza por la i griega: Postre cremoso.');
+
+  const s4 = I18n.formatSpokenClue({ letter: 'Q', matchType: 'starts', clue: 'Comida hecha con leche.' });
+  assert.strictEqual(s4, 'Empieza por la cú: Comida hecha con leche.');
+
+  const s5 = I18n.formatSpokenClue({ letter: 'Q', matchType: 'contains', clue: 'Objeto con mango y red.' });
+  assert.strictEqual(s5, 'Contiene la cú: Objeto con mango y red.');
 
   assert.strictEqual(I18n.formatSpokenReveal('elefante'), 'Era elefante.');
 });
