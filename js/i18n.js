@@ -1,0 +1,375 @@
+(function (global) {
+  'use strict';
+
+  const SPOKEN_LETTER_NAMES = {
+    A: 'a',
+    B: 'be',
+    C: 'ce',
+    D: 'de',
+    E: 'e',
+    F: 'efe',
+    G: 'ge',
+    H: 'hache',
+    I: 'i',
+    J: 'jota',
+    K: 'ka',
+    L: 'ele',
+    M: 'eme',
+    N: 'ene',
+    'Ñ': 'eñe',
+    O: 'o',
+    P: 'pe',
+    Q: 'cu',
+    R: 'erre',
+    S: 'ese',
+    T: 'te',
+    U: 'u',
+    V: 'uve',
+    W: 'uve doble',
+    X: 'equis',
+    Y: 'i griega',
+    Z: 'zeta'
+  };
+
+  const TRANSLATIONS = {
+    es: {
+      appTitle: 'RoscoKids',
+      appSubtitle: 'Pasapalabra por voz para 1 o 2 jugadores',
+      langToggleLabel: 'ES / EN',
+      setupHeading: 'Prepara tu Rosco',
+      setupSubheading: 'Juega en solitario contra el reloj o en duelo de 2 jugadores, con pistas habladas adaptadas a cada perfil.',
+      modeLabel: 'Modo de juego',
+      mode1Player: '1 Jugador',
+      mode2Players: '2 Jugadores',
+      contestantsTitle: 'Concursantes',
+      player1Label: 'Jugador 1',
+      player2Label: 'Jugador 2',
+      defaultPlayer1: 'Jugador 1',
+      defaultPlayer2: 'Jugador 2',
+      nameLabel: 'Nombre (opcional)',
+      namePlaceholder1: 'Ej. Lucía',
+      namePlaceholder2: 'Ej. Mateo',
+      ageLabel: 'Edad',
+      yearsSuffix: 'años',
+      playerTypeKid: 'Niño / Joven',
+      playerTypeAdult: 'Adulto',
+      adultLevelLabel: 'Nivel de dificultad',
+      adultLabel: 'Adulto',
+      adultLevels: {
+        easy: 'Fácil',
+        medium: 'Medio',
+        hard: 'Difícil'
+      },
+      bracketNames: {
+        '4-6': 'Pequeños (4–6)',
+        '7-9': 'Exploradores (7–9)',
+        '10-12': 'Aventureros (10–12)',
+        '13+': 'Expertos (13–16)',
+        'adult-easy': 'Adulto · Fácil',
+        'adult-medium': 'Adulto · Medio',
+        'adult-hard': 'Adulto · Difícil'
+      },
+      wheelOptionsTitle: 'Reglas del Rosco',
+      timePerPlayerLabel: 'Tiempo por jugador',
+      secondsShort: 'seg',
+      includeNyeLabel: 'Incluir la letra Ñ',
+      includeNyeHint: 'Rosco completo español de 27 letras',
+      simplifyYoungerLabel: 'Simplificar letras difíciles (K, W, X) para peques (4–7 años)',
+      simplifyYoungerHint: 'Aplica solo al jugador de 7 años o menos',
+      voiceAndMediaTitle: 'Voz, cámara y micrófono',
+      voiceOnlyLabel: 'Modo solo voz (ocultar pista escrita)',
+      voiceOnlyHint: 'Los niños escuchan en lugar de leer',
+      cameraLabel: 'Cámara en el centro del rosco',
+      cameraHint: 'Muestra al concursante activo en directo',
+      micLabel: 'Micrófono (reconocimiento de voz)',
+      micHint: 'Escucha respuestas y detecta «pasapalabra»',
+      soundFxLabel: 'Efectos de sonido',
+      soundFxHint: 'Tonos de acierto, fallo, turno y tiempo',
+      voiceSelectLabel: 'Voz en español',
+      voiceDefaultOption: 'Automática (Español es-ES)',
+      noSpanishVoices: 'Voz del navegador (sin voz es-ES específica)',
+      speechRateLabel: 'Velocidad de voz',
+      speechPitchLabel: 'Tono de voz',
+      testVoiceBtn: 'Probar voz',
+      testVoiceSample: '¡Hola! Bienvenidos a RoscoKids. Empieza por la a: animal que hace miel.',
+      startMatchBtn: '¡Empezar partida!',
+      setupSavedHint: 'La configuración se guarda automáticamente en este navegador.',
+
+      // Header & Controls
+      pauseBtn: 'Pausa',
+      resumeBtn: 'Reanudar',
+      restartBtn: 'Reiniciar',
+      setupBtn: 'Ajustes',
+      voiceOnlyActiveTag: 'Solo voz',
+      voiceOnlyOffTag: 'Texto visible',
+
+      // Wheel & Arena
+      activeTurnTag: 'EN TURNO',
+      waitingTurnTag: 'EN PAUSA',
+      finishedTag: 'TERMINADO',
+      timedOutTag: 'SIN TIEMPO',
+      correctShort: 'Aciertos',
+      wrongShort: 'Fallos',
+      remainingShort: 'Restantes',
+      startsWith: 'Empieza por',
+      containsLetter: 'Contiene la',
+      listenPrompt: 'Escucha la pista con atención...',
+      replayAudioBtn: 'Repetir audio',
+      speakingStatus: 'Leyendo pista...',
+      listeningStatus: 'Escuchando tu respuesta...',
+      micMutedStatus: 'Micrófono pausado',
+      manualModeStatus: 'Modo manual activo',
+      micUnsupportedBanner: 'Tu navegador no admite reconocimiento de voz. Usa los controles manuales o atajos de teclado.',
+      ttsUnsupportedBanner: 'Tu navegador no admite síntesis de voz. Se mostrará el texto de la pista.',
+      cameraOffLabel: 'Cámara desactivada',
+      cameraDeniedLabel: 'Sin permiso de cámara',
+      cameraUnavailableLabel: 'Cámara no detectada',
+      retryCameraBtn: 'Activar cámara',
+      transcriptLabel: 'Lo que se escucha',
+      transcriptPlaceholder: 'Di tu respuesta o «pasapalabra»...',
+      transcriptManualPlaceholder: 'Pulsa los controles del presentador abajo.',
+
+      // Feedback
+      feedbackCorrect: '¡Correcto!',
+      feedbackWrong: '¡Fallo!',
+      feedbackWas: 'Era:',
+      feedbackPasapalabra: '¡Pasapalabra!',
+      feedbackTimeout: '¡Se acabó el tiempo!',
+      feedbackLastLetter: '¡Última letra pendiente!',
+      feedbackWheelDone: '¡Rosco completado!',
+      feedbackUndone: 'Última acción deshecha',
+
+      // Host Overrides
+      hostBarTitle: 'Control del presentador',
+      overrideCorrect: 'Acierto',
+      overrideWrong: 'Fallo',
+      overridePasapalabra: 'Pasapalabra',
+      overrideReplay: 'Repetir',
+      overrideUndo: 'Deshacer',
+      overridePeek: 'Ver pista',
+      overrideHidePeek: 'Ocultar',
+      peekAnswerPrefix: 'Respuesta:',
+
+      // Turn Transition Banner
+      nextTurnLabel: 'Siguiente turno',
+      soloStartLabel: '¡A por el Rosco!',
+      turnReadyBtn: '¡Listo ahora!',
+      turnLetterPreview: 'Letra actual:',
+      turnRemainingTime: 'Tiempo:',
+      turnContinueSamePlayer: '¡Sigues tú!',
+
+      // Pause Overlay
+      pausedTitle: 'Partida en pausa',
+      pausedSubtitle: 'El reloj y el micrófono están detenidos.',
+      continueMatchBtn: 'Continuar partida',
+      backToSetupBtn: 'Volver a configuración',
+
+      // Summary Screen
+      matchOverBadge: 'Fin de la partida',
+      winnerBanner: '¡Gana {name}!',
+      tieBanner: '¡Empate técnico!',
+      soloPerfectBanner: '¡Rosco completado, {name}!',
+      soloFinishBanner: '¡Buen trabajo, {name}!',
+      soloBadgePerfect: 'ROSCO COMPLETO',
+      soloBadgeDone: 'RESULTADO',
+      summaryCorrect: 'Aciertos',
+      summaryWrong: 'Fallos',
+      summaryUnanswered: 'Sin responder',
+      summaryTimeLeft: 'Tiempo restante',
+      summaryCompletion: 'Completado',
+      reviewAnswersBtn: 'Ver respuestas del rosco',
+      hideAnswersBtn: 'Ocultar respuestas',
+      rematchBtn: '¡Revancha!',
+      newSetupBtn: 'Cambiar jugadores',
+      statusCorrect: 'Acierto',
+      statusWrong: 'Fallo',
+      statusPassed: 'Pasapalabra',
+      statusPending: 'Sin jugar'
+    },
+    en: {
+      appTitle: 'RoscoKids',
+      appSubtitle: 'Voice-first Spanish Pasapalabra for 1 or 2 players',
+      langToggleLabel: 'ES / EN',
+      setupHeading: 'Set Up Your Alphabet Wheel',
+      setupSubheading: 'Play solo against the clock or face off in a 2-player duel with spoken clues tailored to each player.',
+      modeLabel: 'Game mode',
+      mode1Player: '1 Player',
+      mode2Players: '2 Players',
+      contestantsTitle: 'Contestants',
+      player1Label: 'Player 1',
+      player2Label: 'Player 2',
+      defaultPlayer1: 'Player 1',
+      defaultPlayer2: 'Player 2',
+      nameLabel: 'Name (optional)',
+      namePlaceholder1: 'e.g. Lucia',
+      namePlaceholder2: 'e.g. Mateo',
+      ageLabel: 'Age',
+      yearsSuffix: 'yrs',
+      playerTypeKid: 'Kid / Teen',
+      playerTypeAdult: 'Adult',
+      adultLevelLabel: 'Difficulty level',
+      adultLabel: 'Adult',
+      adultLevels: {
+        easy: 'Easy',
+        medium: 'Medium',
+        hard: 'Hard'
+      },
+      bracketNames: {
+        '4-6': 'Little Kids (4–6)',
+        '7-9': 'Explorers (7–9)',
+        '10-12': 'Adventurers (10–12)',
+        '13+': 'Experts (13–16)',
+        'adult-easy': 'Adult · Easy',
+        'adult-medium': 'Adult · Medium',
+        'adult-hard': 'Adult · Hard'
+      },
+      wheelOptionsTitle: 'Wheel Rules',
+      timePerPlayerLabel: 'Time per player',
+      secondsShort: 'sec',
+      includeNyeLabel: 'Include letter Ñ',
+      includeNyeHint: 'Full 27-letter Spanish alphabet wheel',
+      simplifyYoungerLabel: 'Simplify hard letters (K, W, X) for younger kids (4–7)',
+      simplifyYoungerHint: 'Applies only to players aged 7 or younger',
+      voiceAndMediaTitle: 'Voice, Camera & Mic',
+      voiceOnlyLabel: 'Voice-only clue mode (hide written clue)',
+      voiceOnlyHint: 'Kids listen instead of reading',
+      cameraLabel: 'Live camera inside active wheel',
+      cameraHint: 'Displays the active contestant in the center hub',
+      micLabel: 'Microphone (voice recognition)',
+      micHint: 'Captures Spanish answers & detects "pasapalabra"',
+      soundFxLabel: 'Sound effects',
+      soundFxHint: 'Turn chime, correct, wrong, pasapalabra & timeout cues',
+      voiceSelectLabel: 'Spanish voice (es-ES)',
+      voiceDefaultOption: 'Automatic (Spanish es-ES)',
+      noSpanishVoices: 'Browser default voice (no dedicated es-ES voice)',
+      speechRateLabel: 'Speech rate',
+      speechPitchLabel: 'Speech pitch',
+      testVoiceBtn: 'Test voice',
+      testVoiceSample: '¡Hola! Bienvenidos a RoscoKids. Empieza por la a: animal que hace miel.',
+      startMatchBtn: 'Start Match',
+      setupSavedHint: 'Settings are automatically saved in this browser.',
+
+      // Header & Controls
+      pauseBtn: 'Pause',
+      resumeBtn: 'Resume',
+      restartBtn: 'Restart',
+      setupBtn: 'Setup',
+      voiceOnlyActiveTag: 'Voice-only',
+      voiceOnlyOffTag: 'Text visible',
+
+      // Wheel & Arena
+      activeTurnTag: 'ACTIVE TURN',
+      waitingTurnTag: 'PAUSED',
+      finishedTag: 'FINISHED',
+      timedOutTag: 'TIME UP',
+      correctShort: 'Correct',
+      wrongShort: 'Wrong',
+      remainingShort: 'Left',
+      startsWith: 'Starts with',
+      containsLetter: 'Contains',
+      listenPrompt: 'Listen carefully to the clue...',
+      replayAudioBtn: 'Replay Audio',
+      speakingStatus: 'Speaking clue...',
+      listeningStatus: 'Listening for answer...',
+      micMutedStatus: 'Mic paused',
+      manualModeStatus: 'Manual mode',
+      micUnsupportedBanner: 'Speech recognition is unavailable in this browser. Use manual controls or keyboard shortcuts.',
+      ttsUnsupportedBanner: 'Speech synthesis is unavailable in this browser. Written clues are shown instead.',
+      cameraOffLabel: 'Camera off',
+      cameraDeniedLabel: 'Camera permission denied',
+      cameraUnavailableLabel: 'No camera detected',
+      retryCameraBtn: 'Enable camera',
+      transcriptLabel: 'Live transcript',
+      transcriptPlaceholder: 'Say your answer or "pasapalabra"...',
+      transcriptManualPlaceholder: 'Use the host override controls below.',
+
+      // Feedback
+      feedbackCorrect: 'Correct!',
+      feedbackWrong: 'Wrong!',
+      feedbackWas: 'Answer:',
+      feedbackPasapalabra: 'Pasapalabra!',
+      feedbackTimeout: 'Time is up!',
+      feedbackLastLetter: 'Last remaining letter!',
+      feedbackWheelDone: 'Wheel completed!',
+      feedbackUndone: 'Last action undone',
+
+      // Host Overrides
+      hostBarTitle: 'Host Controls',
+      overrideCorrect: 'Correct',
+      overrideWrong: 'Wrong',
+      overridePasapalabra: 'Pasapalabra',
+      overrideReplay: 'Replay Clue',
+      overrideUndo: 'Undo',
+      overridePeek: 'Peek Clue',
+      overrideHidePeek: 'Hide',
+      peekAnswerPrefix: 'Answer:',
+
+      // Turn Transition Banner
+      nextTurnLabel: 'Up Next',
+      soloStartLabel: 'Solo Challenge',
+      turnReadyBtn: 'Go Now',
+      turnLetterPreview: 'Active letter:',
+      turnRemainingTime: 'Time:',
+      turnContinueSamePlayer: 'Still your turn!',
+
+      // Pause Overlay
+      pausedTitle: 'Match Paused',
+      pausedSubtitle: 'Clock and microphone are paused.',
+      continueMatchBtn: 'Continue Match',
+      backToSetupBtn: 'Back to Setup',
+
+      // Summary Screen
+      matchOverBadge: 'Match Complete',
+      winnerBanner: '{name} Wins!',
+      tieBanner: "It's a Tie!",
+      soloPerfectBanner: 'Full Wheel Complete, {name}!',
+      soloFinishBanner: 'Great Job, {name}!',
+      soloBadgePerfect: 'PERFECT WHEEL',
+      soloBadgeDone: 'SCORE',
+      summaryCorrect: 'Correct',
+      summaryWrong: 'Wrong',
+      summaryUnanswered: 'Unanswered',
+      summaryTimeLeft: 'Remaining Time',
+      summaryCompletion: 'Completion',
+      reviewAnswersBtn: 'Review All Answers',
+      hideAnswersBtn: 'Hide Answers',
+      rematchBtn: 'Rematch',
+      newSetupBtn: 'Back to Setup',
+      statusCorrect: 'Correct',
+      statusWrong: 'Wrong',
+      statusPassed: 'Pasapalabra',
+      statusPending: 'Unplayed'
+    }
+  };
+
+  function getStrings(lang) {
+    return TRANSLATIONS[lang] || TRANSLATIONS.es;
+  }
+
+  function formatSpokenClue(question) {
+    const letterName = SPOKEN_LETTER_NAMES[question.letter] || question.letter;
+    const prefix =
+      question.matchType === 'contains'
+        ? 'Contiene la ' + letterName + '.'
+        : 'Empieza por la ' + letterName + '.';
+    return prefix + ' ' + question.clue;
+  }
+
+  function formatSpokenTurn(playerName) {
+    return 'Turno de ' + playerName + '.';
+  }
+
+  const api = {
+    SPOKEN_LETTER_NAMES,
+    TRANSLATIONS,
+    getStrings,
+    formatSpokenClue,
+    formatSpokenTurn
+  };
+
+  global.RoscoKids = global.RoscoKids || {};
+  global.RoscoKids.I18n = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

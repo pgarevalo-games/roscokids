@@ -1,0 +1,494 @@
+'use strict';
+
+const assert = require('assert');
+const I18n = require('../js/i18n.js');
+const Storage = require('../js/storage.js');
+const Questions = require('../js/questions.js');
+const Matcher = require('../js/matcher.js');
+const Engine = require('../js/gameEngine.js');
+
+let passed = 0;
+let failed = 0;
+
+function test(name, fn) {
+  try {
+    fn();
+    console.log('  ✓', name);
+    passed++;
+  } catch (err) {
+    console.error('  ✕', name);
+    console.error('   ', err && err.stack ? err.stack : err);
+    failed++;
+  }
+}
+
+console.log('\n1. Question Bank Integrity Tests');
+
+test('All 7 brackets (4 kid age brackets + 3 adult difficulty levels) cover all 27 Spanish letters with >= 2 questions each', () => {
+  const brackets = ['4-6', '7-9', '10-12', '13+', 'adult-easy', 'adult-medium', 'adult-hard'];
+  assert.strictEqual(Questions.ALPHABET_FULL.length, 27);
+  assert.strictEqual(Questions.ALPHABET_NO_NYE.length, 26);
+
+  for (const bracket of brackets) {
+    assert.ok(Questions.QUESTION_BANK[bracket], 'Missing bracket ' + bracket);
+    for (const letter of Questions.ALPHABET_FULL) {
+      const list = Questions.QUESTION_BANK[bracket][letter];
+      assert.ok(Array.isArray(list) && list.length >= 2, `Bracket ${bracket} letter ${letter} must have >= 2 questions`);
+    }
+  }
+});
+
+test('Every question strictly satisfies its letter rule (starts/contains), preserves Ñ, and does not leak its answer in the clue', () => {
+  for (const bracket of Object.keys(Questions.QUESTION_BANK)) {
+    const seenAnswersInBracket = new Set();
+    for (const letter of Questions.ALPHABET_FULL) {
+      const targetLetter = Matcher.normalizeText(letter);
+      const list = Questions.QUESTION_BANK[bracket][letter];
+
+      for (const q of list) {
+        assert.ok(q.id, 'Question missing id');
+        assert.strictEqual(q.letter, letter);
+        assert.strictEqual(q.bracket, bracket);
+        assert.ok(q.matchType === 'starts' || q.matchType === 'contains', `Invalid matchType on ${q.id}`);
+
+        const normAns = Matcher.normalizeText(q.answer);
+        assert.ok(normAns.length > 0, `Empty answer on ${q.id}`);
+        assert.ok(!seenAnswersInBracket.has(normAns), `Duplicate answer "${normAns}" inside bracket ${bracket}`);
+        seenAnswersInBracket.add(normAns);
+
+        if (q.matchType === 'starts') {
+          assert.strictEqual(
+            normAns[0],
+            targetLetter,
+            `starts-with mismatch on ${q.id}: answer "${q.answer}" (${normAns}) does not start with "${letter}"`
+          );
+        } else {
+          assert.ok(
+            normAns.includes(targetLetter),
+            `contains mismatch on ${q.id}: answer "${q.answer}" (${normAns}) does not contain "${letter}"`
+          );
+        }
+
+        // Clue should never literally contain the exact answer word as a standalone token
+        const normClue = Matcher.normalizeText(q.clue);
+        const paddedClue = ' ' + normClue + ' ';
+        assert.ok(
+          !paddedClue.includes(' ' + normAns + ' '),
+          `Clue leaks answer on ${q.id}: "${q.clue}" contains "${q.answer}"`
+        );
+      }
+    }
+  }
+});
+
+test('Age bracket mapping and wheel simplification work strictly by age', () => {
+  assert.strictEqual(Questions.getAgeBracket(4), '4-6');
+  assert.strictEqual(Questions.getAgeBracket(6), '4-6');
+  assert.strictEqual(Questions.getAgeBracket(7), '7-9');
+  assert.strictEqual(Questions.getAgeBracket(9), '7-9');
+  assert.strictEqual(Questions.getAgeBracket(10), '10-12');
+  assert.strictEqual(Questions.getAgeBracket(12), '10-12');
+  assert.strictEqual(Questions.getAgeBracket(13), '13+');
+  assert.strictEqual(Questions.getAgeBracket(16), '13+');
+
+  // Younger player (5) with simplifyYounger ON skips K, W, X -> 24 letters (with Ñ) or 23 (without Ñ)
+  const youngSimple = Questions.getWheelLetters(5, { includeNye: true, simplifyYounger: true });
+  assert.strictEqual(youngSimple.length, 24);
+  assert.ok(!youngSimple.includes('K') && !youngSimple.includes('W') && !youngSimple.includes('X'));
+  assert.ok(youngSimple.includes('Ñ'));
+
+  const youngSimpleNoNye = Questions.getWheelLetters(5, { includeNye: false, simplifyYounger: true });
+  assert.strictEqual(youngSimpleNoNye.length, 23);
+  assert.ok(!youngSimpleNoNye.includes('Ñ'));
+
+  // Older player (10) still gets all 27 letters even when simplifyYounger is ON
+  const olderFull = Questions.getWheelLetters(10, { includeNye: true, simplifyYounger: true });
+  assert.strictEqual(olderFull.length, 27);
+});
+
+test('Same-age contestants receive distinct questions on every single letter', () => {
+  const match = Engine.createMatch({
+    uiLang: 'es',
+    players: [
+      { name: 'Ana', age: 8 },
+      { name: 'Luis', age: 8 }
+    ],
+    timePerPlayer: 120,
+    includeNye: true,
+    simplifyYounger: false
+  });
+
+  assert.strictEqual(match.players[0].wheel.length, 27);
+  assert.strictEqual(match.players[1].wheel.length, 27);
+
+  for (let i = 0; i < 27; i++) {
+    const q0 = match.players[0].wheel[i].question;
+    const q1 = match.players[1].wheel[i].question;
+    assert.strictEqual(q0.bracket, '7-9');
+    assert.strictEqual(q1.bracket, '7-9');
+    assert.notStrictEqual(q0.id, q1.id, `Duplicate question on letter ${q0.letter}`);
+  }
+});
+
+test('Different-age and Kid-vs-Adult contestants receive strictly matched wheels without simplifying adults', () => {
+  const match = Engine.createMatch({
+    uiLang: 'es',
+    players: [
+      { name: 'Leo', type: 'kid', age: 5 },
+      { name: 'Sofía', type: 'kid', age: 14 }
+    ],
+    timePerPlayer: 150,
+    includeNye: true,
+    simplifyYounger: true
+  });
+
+  assert.strictEqual(match.players[0].wheel.length, 24);
+  assert.strictEqual(match.players[1].wheel.length, 27);
+  assert.ok(match.players[0].wheel.every((e) => e.question.bracket === '4-6'));
+  assert.ok(match.players[1].wheel.every((e) => e.question.bracket === '13+'));
+
+  // Kid (age 5, simplified to 24) vs Adult Hard (age field irrelevant -> always full 27 letters, adult-hard)
+  const mixed = Engine.createMatch({
+    uiLang: 'es',
+    players: [
+      { name: 'Leo', type: 'kid', age: 5 },
+      { name: 'Mamá', type: 'adult', age: 5, adultLevel: 'hard' }
+    ],
+    timePerPlayer: 150,
+    includeNye: true,
+    simplifyYounger: true
+  });
+
+  assert.strictEqual(mixed.players[0].type, 'kid');
+  assert.strictEqual(mixed.players[0].wheel.length, 24);
+  assert.ok(mixed.players[0].wheel.every((e) => e.question.bracket === '4-6'));
+
+  assert.strictEqual(mixed.players[1].type, 'adult');
+  assert.strictEqual(mixed.players[1].adultLevel, 'hard');
+  assert.strictEqual(mixed.players[1].bracket, 'adult-hard');
+  assert.strictEqual(mixed.players[1].wheel.length, 27);
+  assert.ok(mixed.players[1].wheel.every((e) => e.question.bracket === 'adult-hard'));
+});
+
+test('Two adults on the same difficulty level receive distinct questions on every single letter', () => {
+  for (const level of ['easy', 'medium', 'hard']) {
+    const match = Engine.createMatch({
+      uiLang: 'es',
+      players: [
+        { name: 'Adulto 1', type: 'adult', adultLevel: level },
+        { name: 'Adulto 2', type: 'adult', adultLevel: level }
+      ],
+      timePerPlayer: 150,
+      includeNye: true,
+      simplifyYounger: true
+    });
+
+    assert.strictEqual(match.players[0].wheel.length, 27);
+    assert.strictEqual(match.players[1].wheel.length, 27);
+
+    for (let i = 0; i < 27; i++) {
+      const q0 = match.players[0].wheel[i].question;
+      const q1 = match.players[1].wheel[i].question;
+      assert.strictEqual(q0.bracket, 'adult-' + level);
+      assert.strictEqual(q1.bracket, 'adult-' + level);
+      assert.notStrictEqual(q0.id, q1.id, `Duplicate adult question on ${level} letter ${q0.letter}`);
+    }
+  }
+});
+
+console.log('\n2. Normalization & Fuzzy Matcher Tests');
+
+test('Text normalization strips accents & punctuation while keeping Ñ distinct', () => {
+  assert.strictEqual(Matcher.normalizeText('  ¡Árbol, avión y pingüino! '), 'arbol avion y pinguino');
+  assert.strictEqual(Matcher.normalizeText('Piña, ARAÑA y Ñandú'), 'piña araña y ñandu');
+  assert.strictEqual(Matcher.normalizeText('Piña', { foldNye: true }), 'pina');
+});
+
+test('Pasapalabra detection recognizes exact, spaced, natural Spanish pass phrases, and misheard variants', () => {
+  assert.strictEqual(Matcher.isPasapalabra('pasapalabra'), true);
+  assert.strictEqual(Matcher.isPasapalabra('Pasa palabra!'), true);
+  assert.strictEqual(Matcher.isPasapalabra('paso palabra'), true);
+  assert.strictEqual(Matcher.isPasapalabra('eh pasapalabra'), true);
+  assert.strictEqual(Matcher.isPasapalabra('pasaplabra'), true);
+  assert.strictEqual(Matcher.isPasapalabra('paso'), true);
+  assert.strictEqual(Matcher.isPasapalabra('siguiente'), true);
+  assert.strictEqual(Matcher.isPasapalabra('pues siguiente'), true);
+  assert.strictEqual(Matcher.isPasapalabra('la siguiente'), true);
+  assert.strictEqual(Matcher.isPasapalabra('siguiente letra'), true);
+  assert.strictEqual(Matcher.isPasapalabra('no sé'), true);
+  assert.strictEqual(Matcher.isPasapalabra('no lo sé'), true);
+  assert.strictEqual(Matcher.isPasapalabra('eh no me la sé'), true);
+  assert.strictEqual(Matcher.isPasapalabra('ni idea'), true);
+  assert.strictEqual(Matcher.isPasapalabra('saltar'), true);
+  assert.strictEqual(Matcher.isPasapalabra('paso turno'), true);
+  assert.strictEqual(Matcher.isPasapalabra('paso de cebra'), false);
+  assert.strictEqual(Matcher.isPasapalabra('elefante'), false);
+
+  // Guard: if a custom question's actual answer is "saltar", answering "saltar" scores correct instead of passing
+  const customQ = { letter: 'S', matchType: 'starts', answer: 'saltar', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('saltar', customQ, { age: 7 }).outcome, 'correct');
+});
+
+test('Matcher handles articles, filler phrases, plurals, aliases, and kid pronunciation safely', () => {
+  const qElefante = { letter: 'E', matchType: 'starts', answer: 'elefante', aliases: ['elefantito'] };
+  assert.strictEqual(Matcher.evaluateAnswer('el elefante', qElefante, { age: 5 }).outcome, 'correct');
+  assert.strictEqual(Matcher.evaluateAnswer('creo que es un elefante', qElefante, { age: 5 }).outcome, 'correct');
+  assert.strictEqual(Matcher.evaluateAnswer('elefantes', qElefante, { age: 5 }).outcome, 'correct');
+  assert.strictEqual(Matcher.evaluateAnswer('elefanta', qElefante, { age: 5 }).outcome, 'correct');
+  assert.strictEqual(Matcher.evaluateAnswer('jirafa', qElefante, { age: 5 }).outcome, 'wrong');
+
+  // Phonetic initial guard: "pato" must NOT match "gato" on starts-with G, while "elado" DOES match "helado"
+  const qGato = { letter: 'G', matchType: 'starts', answer: 'gato', aliases: ['gatito'] };
+  assert.strictEqual(Matcher.evaluateAnswer('pato', qGato, { age: 5 }).outcome, 'wrong');
+  assert.strictEqual(Matcher.evaluateAnswer('gatito', qGato, { age: 5 }).outcome, 'correct');
+
+  const qHelado = { letter: 'H', matchType: 'starts', answer: 'helado', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('elado', qHelado, { age: 5 }).outcome, 'correct');
+
+  const qVaca = { letter: 'V', matchType: 'starts', answer: 'vaca', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('baca', qVaca, { age: 5 }).outcome, 'correct');
+
+  // Short words require exact match (sol != sal)
+  const qSol = { letter: 'S', matchType: 'starts', answer: 'sol', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('sal', qSol, { age: 5 }).outcome, 'wrong');
+  assert.strictEqual(Matcher.evaluateAnswer('el sol', qSol, { age: 5 }).outcome, 'correct');
+
+  // Spoken "pasapalabra" overrides mismatch cleanly
+  assert.strictEqual(Matcher.evaluateAnswer('pasa palabra', qSol, { age: 5 }).outcome, 'pasapalabra');
+});
+
+console.log('\n3. Two-Player Game Engine Flow, Clock & Undo Tests');
+
+test('Default player names apply when blank and respect UI language', () => {
+  const mEs = Engine.createMatch({ uiLang: 'es', players: [{ name: '', age: 6 }, { name: '  ', age: 9 }], timePerPlayer: 120 });
+  assert.strictEqual(mEs.players[0].name, 'Jugador 1');
+  assert.strictEqual(mEs.players[1].name, 'Jugador 2');
+
+  const mEn = Engine.createMatch({ uiLang: 'en', players: [{ name: '', age: 6 }, { name: '', age: 9 }], timePerPlayer: 120 });
+  assert.strictEqual(mEn.players[0].name, 'Player 1');
+  assert.strictEqual(mEn.players[1].name, 'Player 2');
+});
+
+test('Correct keeps turn, wrong and pasapalabra switch turns, and passed letters wrap around', () => {
+  const match = Engine.createMatch({
+    uiLang: 'es',
+    players: [{ name: 'P1', age: 8 }, { name: 'P2', age: 8 }],
+    timePerPlayer: 100
+  });
+  match.phase = 'playing';
+
+  // P1 answers A correctly -> stays on P1, moves to B (index 1)
+  const r1 = Engine.submitOutcome(match, 'correct', 'arcoiris');
+  assert.strictEqual(r1.switchTurn, false);
+  assert.strictEqual(match.activePlayerIndex, 0);
+  assert.strictEqual(match.players[0].wheel[0].status, 'correct');
+  assert.strictEqual(match.players[0].currentIndex, 1);
+
+  // P1 says pasapalabra on B -> marks passed, advances P1 pointer to C (index 2), switches to P2
+  const r2 = Engine.submitOutcome(match, 'pasapalabra', 'pasapalabra');
+  assert.strictEqual(r2.switchTurn, true);
+  assert.strictEqual(match.players[0].wheel[1].status, 'passed');
+  assert.strictEqual(match.players[0].currentIndex, 2);
+  assert.strictEqual(match.activePlayerIndex, 1);
+  assert.strictEqual(match.phase, 'transition');
+
+  // Resume P2, P2 misses A -> marks wrong, advances P2 pointer to B, switches back to P1
+  match.phase = 'playing';
+  const r3 = Engine.submitOutcome(match, 'wrong', 'mal');
+  assert.strictEqual(r3.switchTurn, true);
+  assert.strictEqual(match.players[1].wheel[0].status, 'wrong');
+  assert.strictEqual(match.players[1].currentIndex, 1);
+  assert.strictEqual(match.activePlayerIndex, 0);
+
+  // Undo reverts P2's wrong answer and puts turn back on P2 at letter A!
+  const undoRes = Engine.undoLastAction(match);
+  assert.strictEqual(undoRes.undone, true);
+  assert.strictEqual(undoRes.switchedBack, true);
+  assert.strictEqual(match.activePlayerIndex, 1);
+  assert.strictEqual(match.players[1].wheel[0].status, 'pending');
+  assert.strictEqual(match.players[1].currentIndex, 0);
+});
+
+test('Clock ticks ONLY for the active player and switches turn cleanly on timeout', () => {
+  const match = Engine.createMatch({
+    uiLang: 'es',
+    players: [{ name: 'P1', age: 8 }, { name: 'P2', age: 8 }],
+    timePerPlayer: 10
+  });
+  match.phase = 'playing';
+
+  const t1 = Engine.tickClock(match, 4);
+  assert.strictEqual(t1.timedOut, false);
+  assert.strictEqual(match.players[0].remainingTime, 6);
+  assert.strictEqual(match.players[1].remainingTime, 10);
+
+  // Timeout P1 -> switches to P2
+  const t2 = Engine.tickClock(match, 7);
+  assert.strictEqual(t2.timedOut, true);
+  assert.strictEqual(t2.switchTurn, true);
+  assert.strictEqual(t2.matchEnded, false);
+  assert.strictEqual(match.players[0].timedOut, true);
+  assert.strictEqual(match.players[0].finished, true);
+  assert.strictEqual(match.activePlayerIndex, 1);
+
+  // Timeout P2 -> match ends!
+  match.phase = 'playing';
+  const t3 = Engine.tickClock(match, 12);
+  assert.strictEqual(t3.timedOut, true);
+  assert.strictEqual(t3.matchEnded, true);
+  assert.strictEqual(match.phase, 'finished');
+});
+
+test('Winner determination compares fairly for equal and simplified wheel lengths', () => {
+  const match = Engine.createMatch({
+    uiLang: 'es',
+    players: [{ name: 'Peque', age: 5 }, { name: 'Mayor', age: 12 }],
+    timePerPlayer: 100,
+    includeNye: true,
+    simplifyYounger: true
+  });
+  // Peque gets 24/24 (100%), Mayor gets 25/27 (92.6%) -> Peque wins by completion percentage!
+  match.players[0].wheel.forEach((e) => (e.status = 'correct'));
+  match.players[0].finished = true;
+  match.players[1].wheel.forEach((e, i) => (e.status = i < 25 ? 'correct' : 'wrong'));
+  match.players[1].finished = true;
+
+  const verdict = Engine.determineWinner(match);
+  assert.strictEqual(verdict.sameLength, false);
+  assert.strictEqual(verdict.winnerIndex, 0);
+  assert.strictEqual(verdict.reason, 'completion');
+});
+
+test('1-player solo mode runs full lifecycle without turn switching and ends on completion or timeout', () => {
+  const solo = Engine.createMatch({
+    uiLang: 'es',
+    playerCount: 1,
+    players: [
+      { name: 'Lucía', type: 'kid', age: 6 },
+      { name: 'Ignorado', type: 'adult', adultLevel: 'hard' }
+    ],
+    timePerPlayer: 30,
+    includeNye: true,
+    simplifyYounger: true
+  });
+
+  assert.strictEqual(solo.playerCount, 1);
+  assert.strictEqual(solo.players.length, 1);
+  assert.strictEqual(solo.players[0].wheel.length, 24);
+  solo.phase = 'playing';
+
+  // Correct advances without switching
+  const r1 = Engine.submitOutcome(solo, 'correct', 'abeja');
+  assert.strictEqual(r1.switchTurn, false);
+  assert.strictEqual(solo.activePlayerIndex, 0);
+  assert.strictEqual(solo.players[0].currentIndex, 1);
+
+  // Pasapalabra marks orange and stays on solo player
+  const r2 = Engine.submitOutcome(solo, 'pasapalabra', 'pasapalabra');
+  assert.strictEqual(r2.switchTurn, false);
+  assert.strictEqual(r2.samePlayerContinues, true);
+  assert.strictEqual(solo.players[0].wheel[1].status, 'passed');
+  assert.strictEqual(solo.players[0].currentIndex, 2);
+
+  // Wrong marks red and stays on solo player
+  const r3 = Engine.submitOutcome(solo, 'wrong', 'mal');
+  assert.strictEqual(r3.switchTurn, false);
+  assert.strictEqual(r3.samePlayerContinues, true);
+  assert.strictEqual(solo.players[0].wheel[2].status, 'wrong');
+  assert.strictEqual(solo.players[0].currentIndex, 3);
+
+  // Undo reverts the wrong answer cleanly
+  const u = Engine.undoLastAction(solo);
+  assert.strictEqual(u.undone, true);
+  assert.strictEqual(solo.players[0].wheel[2].status, 'pending');
+  assert.strictEqual(solo.players[0].currentIndex, 2);
+
+  // Timeout immediately ends solo match
+  const t = Engine.tickClock(solo, 35);
+  assert.strictEqual(t.timedOut, true);
+  assert.strictEqual(t.matchEnded, true);
+  assert.strictEqual(solo.phase, 'finished');
+
+  const verdict = Engine.determineWinner(solo);
+  assert.strictEqual(verdict.isSolo, true);
+  assert.strictEqual(verdict.completedRosco, false);
+  assert.strictEqual(verdict.players.length, 1);
+  assert.strictEqual(verdict.players[0].stats.correct, 1);
+});
+
+console.log('\n4. Storage & Spoken Clue Formatting Tests');
+
+test('Storage sanitizes and persists configuration round-trip', () => {
+  const mem = {};
+  const mockStorage = {
+    getItem: (k) => (k in mem ? mem[k] : null),
+    setItem: (k, v) => {
+      mem[k] = String(v);
+    }
+  };
+
+  const saved = Storage.saveConfig(
+    {
+      uiLang: 'en',
+      playerCount: 1,
+      players: [
+        { name: 'Lucía', type: 'kid', age: 99, adultLevel: 'invalid' },
+        { name: 'Papá', type: 'adult', age: 2, adultLevel: 'hard' }
+      ],
+      timePerPlayer: 180,
+      includeNye: false,
+      simplifyYounger: true,
+      voiceOnly: true,
+      cameraEnabled: false,
+      micEnabled: true,
+      soundEffects: false,
+      speechRate: 1.8,
+      speechPitch: 0.2
+    },
+    mockStorage
+  );
+
+  assert.strictEqual(saved.playerCount, 1);
+  assert.strictEqual(saved.players[0].type, 'kid');
+  assert.strictEqual(saved.players[0].age, 16); // clamped
+  assert.strictEqual(saved.players[0].adultLevel, 'medium'); // fallback
+  assert.strictEqual(saved.players[1].type, 'adult');
+  assert.strictEqual(saved.players[1].age, 4); // clamped
+  assert.strictEqual(saved.players[1].adultLevel, 'hard');
+  assert.strictEqual(saved.speechRate, 1.3); // clamped
+  assert.strictEqual(saved.speechPitch, 0.7); // clamped
+
+  const loaded = Storage.loadConfig(mockStorage);
+  assert.deepStrictEqual(loaded, saved);
+});
+
+test('Storage handles SecurityError when localStorage getter throws', () => {
+  const brokenStorage = {
+    getItem() {
+      throw new Error('SecurityError: Access is denied');
+    },
+    setItem() {
+      throw new Error('SecurityError: Access is denied');
+    }
+  };
+  const loaded = Storage.loadConfig(brokenStorage);
+  assert.strictEqual(loaded.players[0].age, 6);
+  const saved = Storage.saveConfig(loaded, brokenStorage);
+  assert.strictEqual(saved.players[1].age, 9);
+});
+
+test('Spoken Spanish clues pronounce letter names explicitly (e.g. hache, eñe, i griega)', () => {
+  const s1 = I18n.formatSpokenClue({ letter: 'Ñ', matchType: 'contains', clue: 'Fruta tropical.' });
+  assert.strictEqual(s1, 'Contiene la eñe. Fruta tropical.');
+
+  const s2 = I18n.formatSpokenClue({ letter: 'H', matchType: 'starts', clue: 'Postre frío.' });
+  assert.strictEqual(s2, 'Empieza por la hache. Postre frío.');
+
+  const s3 = I18n.formatSpokenClue({ letter: 'Y', matchType: 'starts', clue: 'Postre cremoso.' });
+  assert.strictEqual(s3, 'Empieza por la i griega. Postre cremoso.');
+});
+
+console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
+if (failed > 0) {
+  process.exit(1);
+}
