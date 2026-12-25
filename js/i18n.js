@@ -35,6 +35,7 @@
     es: {
       appTitle: 'RoscoKids',
       appSubtitle: 'Juego del Rosco por voz para 1 o 2 jugadores',
+      arcadeBackBtn: 'Arcade',
       langToggleLabel: 'ES / EN',
       setupHeading: 'Prepara tu Rosco',
       setupSubheading: 'Juega en solitario contra el reloj o en duelo de 2 jugadores, con pistas habladas adaptadas a cada perfil.',
@@ -71,6 +72,8 @@
       },
       wheelOptionsTitle: 'Reglas del Rosco',
       timePerPlayerLabel: 'Tiempo por jugador',
+      perPlayerTimeLabel: 'Tiempo distinto por jugador (ventaja)',
+      perPlayerTimeHint: 'Ideal para duelos niño vs adulto o edades distintas',
       secondsShort: 'seg',
       unlimitedLabel: 'Sin límite',
       unlimitedShort: '∞ Sin límite',
@@ -84,7 +87,7 @@
       cameraLabel: 'Cámara en el centro del rosco',
       cameraHint: 'Muestra al concursante activo en directo',
       micLabel: 'Micrófono (reconocimiento de voz)',
-      micHint: 'Escucha respuestas y detecta «paso» o «siguiente»',
+      micHint: 'Escucha respuestas y detecta «paso», «siguiente» o «repetir»',
       soundFxLabel: 'Efectos de sonido',
       soundFxHint: 'Tonos de acierto, fallo, turno y tiempo',
       voiceSelectLabel: 'Voz en español',
@@ -112,6 +115,7 @@
       waitingTurnTag: 'EN PAUSA',
       finishedTag: 'TERMINADO',
       timedOutTag: 'SIN TIEMPO',
+      roundPrefix: 'Vuelta',
       correctShort: 'Aciertos',
       wrongShort: 'Fallos',
       remainingShort: 'Restantes',
@@ -131,8 +135,12 @@
       cameraUnavailableLabel: 'Cámara no detectada',
       retryCameraBtn: 'Activar cámara',
       transcriptLabel: 'Lo que se escucha',
-      transcriptPlaceholder: 'Di tu respuesta o «paso»...',
-      transcriptManualPlaceholder: 'Pulsa los controles del presentador abajo.',
+      transcriptPlaceholder: 'Di tu respuesta, «paso» o «repetir»...',
+      transcriptManualPlaceholder: 'Escribe tu respuesta abajo o usa el control del presentador.',
+      typedPlaceholder: 'Escribe tu respuesta aquí (o «paso» / «repetir»)...',
+      typedSubmitBtn: 'Enviar',
+      overrideKeyboard: 'Teclado',
+      feedbackReplay: 'Repitiendo pista...',
 
       // Feedback
       feedbackCorrect: '¡Correcto!',
@@ -177,6 +185,8 @@
       soloFinishBanner: '¡Buen trabajo, {name}!',
       soloBadgePerfect: 'ROSCO COMPLETO',
       soloBadgeDone: 'RESULTADO',
+      newRecordBadge: '¡NUEVO RÉCORD!',
+      bestRecordPrefix: 'Mejor récord:',
       summaryCorrect: 'Aciertos',
       summaryWrong: 'Fallos',
       summaryUnanswered: 'Sin responder',
@@ -194,6 +204,7 @@
     en: {
       appTitle: 'RoscoKids',
       appSubtitle: 'Voice-first Spanish alphabet wheel for 1 or 2 players',
+      arcadeBackBtn: 'Arcade',
       langToggleLabel: 'ES / EN',
       setupHeading: 'Set Up Your Alphabet Wheel',
       setupSubheading: 'Play solo against the clock or face off in a 2-player duel with spoken clues tailored to each player.',
@@ -230,6 +241,8 @@
       },
       wheelOptionsTitle: 'Wheel Rules',
       timePerPlayerLabel: 'Time per player',
+      perPlayerTimeLabel: 'Custom time per player (handicap)',
+      perPlayerTimeHint: 'Great for kid-vs-adult or mixed-age duels',
       secondsShort: 'sec',
       unlimitedLabel: 'No limit',
       unlimitedShort: '∞ No limit',
@@ -243,7 +256,7 @@
       cameraLabel: 'Live camera inside active wheel',
       cameraHint: 'Displays the active contestant in the center hub',
       micLabel: 'Microphone (voice recognition)',
-      micHint: 'Captures Spanish answers & detects "paso" / "siguiente"',
+      micHint: 'Captures Spanish answers & detects "paso", "siguiente", or "repetir"',
       soundFxLabel: 'Sound effects',
       soundFxHint: 'Turn chime, correct, wrong, pass & timeout cues',
       voiceSelectLabel: 'Spanish voice (es-ES)',
@@ -271,6 +284,7 @@
       waitingTurnTag: 'PAUSED',
       finishedTag: 'FINISHED',
       timedOutTag: 'TIME UP',
+      roundPrefix: 'Round',
       correctShort: 'Correct',
       wrongShort: 'Wrong',
       remainingShort: 'Left',
@@ -290,8 +304,12 @@
       cameraUnavailableLabel: 'No camera detected',
       retryCameraBtn: 'Enable camera',
       transcriptLabel: 'Live transcript',
-      transcriptPlaceholder: 'Say your answer or "paso"...',
-      transcriptManualPlaceholder: 'Use the host override controls below.',
+      transcriptPlaceholder: 'Say your answer, "paso", or "repetir"...',
+      transcriptManualPlaceholder: 'Type your answer below or use the host controls.',
+      typedPlaceholder: 'Type your answer here (or "paso" / "repetir")...',
+      typedSubmitBtn: 'Submit',
+      overrideKeyboard: 'Keyboard',
+      feedbackReplay: 'Replaying clue...',
 
       // Feedback
       feedbackCorrect: 'Correct!',
@@ -336,6 +354,8 @@
       soloFinishBanner: 'Great Job, {name}!',
       soloBadgePerfect: 'PERFECT WHEEL',
       soloBadgeDone: 'SCORE',
+      newRecordBadge: 'NEW RECORD!',
+      bestRecordPrefix: 'Best record:',
       summaryCorrect: 'Correct',
       summaryWrong: 'Wrong',
       summaryUnanswered: 'Unanswered',
@@ -369,12 +389,17 @@
     return 'Turno de ' + playerName + '.';
   }
 
+  function formatSpokenReveal(answer) {
+    return 'Era ' + answer + '.';
+  }
+
   const api = {
     SPOKEN_LETTER_NAMES,
     TRANSLATIONS,
     getStrings,
     formatSpokenClue,
-    formatSpokenTurn
+    formatSpokenTurn,
+    formatSpokenReveal
   };
 
   global.RoscoKids = global.RoscoKids || {};

@@ -74,6 +74,7 @@
       adultLevel: player.adultLevel,
       bracket: player.bracket,
       remainingTime: player.remainingTime,
+      round: player.round || 1,
       currentIndex: player.currentIndex,
       finished: player.finished,
       timedOut: player.timedOut,
@@ -117,8 +118,14 @@
       simplifyYounger: Boolean(config.simplifyYounger)
     };
 
-    const unlimitedTime = Number(config.timePerPlayer) === 0;
-    const initialTime = unlimitedTime ? null : Math.max(1, Number(config.timePerPlayer) || 240);
+    const usePerPlayerTime =
+      playerCount === 2 && Boolean(config.perPlayerTimeEnabled) && Array.isArray(config.playerTimes);
+
+    const resolveInitialTime = (idx) => {
+      const rawTime = usePerPlayerTime ? config.playerTimes[idx] : config.timePerPlayer;
+      if (Number(rawTime) === 0) return null;
+      return Math.max(1, Number(rawTime) || 240);
+    };
 
     const players = indices.map((idx) => {
       const raw = config.players && config.players[idx] ? config.players[idx] : {};
@@ -141,7 +148,8 @@
         age: age,
         adultLevel: adultLevel,
         bracket: bracket,
-        remainingTime: initialTime,
+        remainingTime: resolveInitialTime(idx),
+        round: 1,
         currentIndex: wheel.length > 0 ? 0 : -1,
         finished: wheel.length === 0,
         timedOut: false,
@@ -152,15 +160,17 @@
     const matchQuestionIds = new Set();
     players.forEach((p) => p.wheel.forEach((e) => matchQuestionIds.add(e.question.id)));
 
+    const allUnlimited = players.every((p) => p.remainingTime === null);
+
     return {
       playerCount: playerCount,
-      unlimitedTime: unlimitedTime,
+      unlimitedTime: allUnlimited,
       activePlayerIndex: 0,
       phase: 'transition', // 'transition' | 'playing' | 'paused' | 'finished'
       players: players,
       history: [],
       matchQuestionIds: matchQuestionIds,
-      timePerPlayer: unlimitedTime ? 0 : initialTime
+      timePerPlayer: Number(config.timePerPlayer) === 0 ? 0 : Number(config.timePerPlayer) || 240
     };
   }
 
@@ -208,12 +218,14 @@
 
     if (outcome === 'correct') {
       entry.status = 'correct';
-      const nextIdx = findNextUnresolvedIndex(player.wheel, player.currentIndex, false);
+      const prevIdx = player.currentIndex;
+      const nextIdx = findNextUnresolvedIndex(player.wheel, prevIdx, false);
       if (nextIdx === -1) {
         player.finished = true;
         player.currentIndex = -1;
         playerCompleted = true;
       } else {
+        if (nextIdx <= prevIdx) player.round = (player.round || 1) + 1;
         player.currentIndex = nextIdx;
       }
 
@@ -260,12 +272,14 @@
 
     if (outcome === 'wrong') {
       entry.status = 'wrong';
-      const nextIdx = findNextUnresolvedIndex(player.wheel, player.currentIndex, false);
+      const prevIdx = player.currentIndex;
+      const nextIdx = findNextUnresolvedIndex(player.wheel, prevIdx, false);
       if (nextIdx === -1) {
         player.finished = true;
         player.currentIndex = -1;
         playerCompleted = true;
       } else {
+        if (nextIdx <= prevIdx) player.round = (player.round || 1) + 1;
         player.currentIndex = nextIdx;
       }
 
@@ -316,11 +330,14 @@
     entry.status = 'passed';
     const unresolvedCount = countUnresolved(player.wheel);
     if (unresolvedCount === 1) {
-      // Only this letter remains; keep pointer on it
+      // Only this letter remains; increment round and keep pointer on it
       isLastLetterPass = true;
+      player.round = (player.round || 1) + 1;
     } else {
-      const nextIdx = findNextUnresolvedIndex(player.wheel, player.currentIndex, false);
+      const prevIdx = player.currentIndex;
+      const nextIdx = findNextUnresolvedIndex(player.wheel, prevIdx, false);
       if (nextIdx !== -1) {
+        if (nextIdx <= prevIdx) player.round = (player.round || 1) + 1;
         player.currentIndex = nextIdx;
       }
     }

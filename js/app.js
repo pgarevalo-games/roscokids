@@ -18,6 +18,9 @@
   let isAdvancingStep = false; // prevents accidental double-grading during brief feedback beat
   let isStartingMatch = false; // prevents duplicate starts while awaiting initial media permission prompt
   let micPermissionDenied = false;
+  let keyboardInputForced = false;
+  let wakeLockSentinel = null;
+  let revealSpeechTimerId = null;
 
   let questionCycleId = 0; // guards async callbacks from stale letters
   let clockRafId = null;
@@ -48,6 +51,11 @@
   const elAdultLevelGroup = [$('p0-adult-level-group'), $('p1-adult-level-group')];
   const elBracketPreview = [$('p0-bracket-preview'), $('p1-bracket-preview')];
   const elTimePresets = $('time-presets');
+  const elPerPlayerTimeWrap = $('per-player-time-wrap');
+  const elTogglePerPlayerTime = $('toggle-per-player-time');
+  const elPerPlayerTimeControls = $('per-player-time-controls');
+  const elSelectPlayerTime = [$('select-p0-time'), $('select-p1-time')];
+  const elLabelPlayerTime = [$('label-p0-time'), $('label-p1-time')];
   const elToggleNye = $('toggle-include-nye');
   const elToggleSimplify = $('toggle-simplify-younger');
   const elToggleVoiceOnly = $('toggle-voice-only');
@@ -76,6 +84,7 @@
   const elPanelStatus = [$('panel-status-0'), $('panel-status-1')];
   const elPanelName = [$('panel-name-0'), $('panel-name-1')];
   const elPanelAge = [$('panel-age-0'), $('panel-age-1')];
+  const elPanelRound = [$('panel-round-0'), $('panel-round-1')];
   const elPanelTimer = [$('panel-timer-0'), $('panel-timer-1')];
   const elTimerVal = [$('timer-val-0'), $('timer-val-1')];
   const elStatCorrect = [$('stat-correct-0'), $('stat-correct-1')];
@@ -92,6 +101,8 @@
   const elClueTextDisplay = $('clue-text-display');
   const elHostAnswerPeek = $('host-answer-peek');
   const elLiveTranscript = $('live-transcript-text');
+  const elTypedAnswerForm = $('typed-answer-form');
+  const elInputTypedAnswer = $('input-typed-answer');
   const elBtnAnswerNow = $('btn-answer-now');
   const elBtnReplayClue = $('btn-replay-clue');
 
@@ -101,6 +112,7 @@
   const elBtnUndo = $('btn-override-undo');
   const elBtnPeek = $('btn-override-peek');
   const elPeekBtnLabel = $('peek-btn-label');
+  const elBtnToggleKeyboard = $('btn-toggle-keyboard');
 
   const elOverlayTransition = $('overlay-transition');
   const elTransitionCard = $('transition-card');
@@ -208,6 +220,38 @@
       clearTimeout(echoResumeTimerId);
       echoResumeTimerId = null;
     }
+    if (revealSpeechTimerId) {
+      clearTimeout(revealSpeechTimerId);
+      revealSpeechTimerId = null;
+    }
+  }
+
+  async function acquireWakeLock() {
+    if (wakeLockSentinel) return;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        if (wakeLockSentinel && typeof wakeLockSentinel.addEventListener === 'function') {
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+          });
+        }
+      }
+    } catch (_err) {
+      wakeLockSentinel = null;
+    }
+  }
+
+  function releaseWakeLock() {
+    if (!wakeLockSentinel) return;
+    const lock = wakeLockSentinel;
+    wakeLockSentinel = null;
+    try {
+      if (typeof lock.release === 'function') {
+        const p = lock.release();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (_err) {}
   }
 
   function stopClockLoop() {
@@ -261,12 +305,15 @@
 
     elInputName[0].placeholder = strings.namePlaceholder1;
     elInputName[1].placeholder = strings.namePlaceholder2;
+    if (elInputTypedAnswer) elInputTypedAnswer.placeholder = strings.typedPlaceholder;
 
     populateAgeDropdowns();
+    populatePerPlayerTimeDropdowns();
     updateAdultLevelLabels();
     populateVoiceDropdown(speech.getSpanishVoices());
     updateSetupPreviews();
     updateVoiceOnlyUI();
+    updateTypedAnswerVisibility();
 
     if (screen === 'game' && matchState) {
       renderGamePanels();
@@ -340,6 +387,41 @@
     });
   }
 
+  function populatePerPlayerTimeDropdowns() {
+    const strings = t();
+    const options = [150, 180, 240, 300, 360, 0];
+    [0, 1].forEach((idx) => {
+      const select = elSelectPlayerTime[idx];
+      if (!select) return;
+      const current = config.playerTimes && typeof config.playerTimes[idx] === 'number'
+        ? config.playerTimes[idx]
+        : config.timePerPlayer;
+      select.innerHTML = '';
+      options.forEach((sec) => {
+        const opt = document.createElement('option');
+        opt.value = String(sec);
+        opt.textContent = sec === 0 ? strings.unlimitedShort : sec + ' ' + strings.secondsShort;
+        if (sec === current) opt.selected = true;
+        select.appendChild(opt);
+      });
+      if (elLabelPlayerTime[idx]) {
+        const customName = (config.players[idx].name || '').trim();
+        elLabelPlayerTime[idx].textContent =
+          customName || (idx === 0 ? strings.defaultPlayer1 : strings.defaultPlayer2);
+      }
+    });
+  }
+
+  function syncPerPlayerTimeUI() {
+    const isTwoPlayers = config.playerCount === 2;
+    if (elPerPlayerTimeWrap) elPerPlayerTimeWrap.classList.toggle('hidden', !isTwoPlayers);
+    if (elTogglePerPlayerTime) elTogglePerPlayerTime.checked = Boolean(config.perPlayerTimeEnabled);
+    if (elPerPlayerTimeControls) {
+      elPerPlayerTimeControls.classList.toggle('hidden', !isTwoPlayers || !config.perPlayerTimeEnabled);
+    }
+    populatePerPlayerTimeDropdowns();
+  }
+
   function syncPlayerCountUI() {
     const isSolo = config.playerCount === 1;
     if (elContestantsRow) elContestantsRow.classList.toggle('is-solo', isSolo);
@@ -349,6 +431,7 @@
         btn.classList.toggle('is-selected', Number(btn.dataset.playerCount) === config.playerCount);
       });
     }
+    syncPerPlayerTimeUI();
   }
 
   function syncSetupFormFromConfig() {
@@ -427,6 +510,9 @@
       clearAsyncTimers();
       speech.stopAll();
       camera.stop();
+      releaseWakeLock();
+    } else {
+      acquireWakeLock();
     }
   }
 
@@ -527,6 +613,7 @@
     syncCameraToActiveWheel();
     renderGamePanels();
     renderActiveConsole();
+    updateTypedAnswerVisibility();
 
     startClockLoop();
     showTurnTransition({ isFirstTurn: true });
@@ -758,6 +845,12 @@
     if (screen !== 'game' || !matchState || matchState.phase !== 'playing' || isAdvancingStep) return;
     if (speech.getIsSpeaking()) return;
 
+    evaluateAndProcessInput(primaryText, alternatives);
+  }
+
+  function evaluateAndProcessInput(primaryText, alternatives) {
+    if (screen !== 'game' || !matchState || matchState.phase !== 'playing' || isAdvancingStep) return;
+
     const activePlayer = Engine.getActivePlayer(matchState);
     const activeEntry = Engine.getActiveEntry(matchState);
     if (!activePlayer || !activeEntry) return;
@@ -766,13 +859,17 @@
 
     const candidateList = Array.isArray(alternatives) && alternatives.length > 0 ? alternatives : [primaryText];
 
-    // Check every recognition alternative: prioritize 'pass' or 'correct' hits
+    // Check every recognition alternative: prioritize 'replay', 'pass', or 'correct' hits
     let bestEval = null;
     for (const alt of candidateList) {
       const evaluated = Matcher.evaluateAnswer(alt, activeEntry.question, {
         age: activePlayer.age,
         isAdult: activePlayer.type === 'adult'
       });
+      if (evaluated.outcome === 'replay') {
+        bestEval = evaluated;
+        break;
+      }
       if (evaluated.outcome === 'pass') {
         bestEval = evaluated;
         break;
@@ -787,6 +884,12 @@
     }
 
     if (!bestEval || bestEval.outcome === 'empty') return;
+
+    if (bestEval.outcome === 'replay') {
+      showFeedbackToast('🔊 ' + t().feedbackReplay, 'info', 1300);
+      deliverCurrentClue(false);
+      return;
+    }
 
     applyOutcome(bestEval.outcome, primaryText);
   }
@@ -836,10 +939,17 @@
     }
 
     renderGamePanels();
-    // On wrong answer, keep the missed letter & revealed answer clearly visible before advancing
+    // On wrong answer, keep the missed letter & revealed answer clearly visible and speak it aloud for non-readers
     if (outcome === 'wrong') {
       elHostAnswerPeek.textContent = strings.feedbackWas + ' ' + capitalize(res.revealedAnswer);
       elHostAnswerPeek.classList.remove('hidden');
+
+      if (speech.isTtsSupported && res.revealedAnswer) {
+        revealSpeechTimerId = setTimeout(() => {
+          if (myCycle !== questionCycleId || screen !== 'game') return;
+          speech.speak(I18n.formatSpokenReveal(res.revealedAnswer));
+        }, 320);
+      }
     } else {
       renderActiveConsole();
     }
@@ -848,13 +958,13 @@
       pendingStepTimerId = setTimeout(() => {
         if (myCycle !== questionCycleId) return;
         finishMatch();
-      }, outcome === 'wrong' ? 2500 : 1150);
+      }, outcome === 'wrong' ? 2700 : 1150);
       return;
     }
 
     if (res.switchTurn) {
-      // Keep at least 2.5s on wrong answer so the player can clearly see the correct answer
-      const delay = outcome === 'wrong' ? 2500 : 900;
+      // Keep at least 2.6s on wrong answer so the player sees & hears the correct answer
+      const delay = outcome === 'wrong' ? 2650 : 900;
       pendingStepTimerId = setTimeout(() => {
         if (myCycle !== questionCycleId) return;
         showTurnTransition({ isFirstTurn: false });
@@ -863,7 +973,7 @@
     }
 
     // Same player continues (correct answer, solo mode, or opponent already finished)
-    const nextDelay = outcome === 'wrong' ? 2500 : 720;
+    const nextDelay = outcome === 'wrong' ? 2650 : 720;
     pendingStepTimerId = setTimeout(() => {
       if (myCycle !== questionCycleId || screen !== 'game' || !matchState || matchState.phase !== 'playing') {
         return;
@@ -969,6 +1079,7 @@
 
     matchState._phaseBeforePause = matchState.phase;
     matchState.phase = 'paused';
+    releaseWakeLock();
     elOverlayTransition.classList.add('hidden');
     elOverlayPause.classList.remove('hidden');
     updateAudioStatusUI();
@@ -979,6 +1090,7 @@
     if (screen !== 'game' || !matchState || matchState.phase !== 'paused') return;
     elOverlayPause.classList.add('hidden');
     lastFrameTs = performance.now();
+    acquireWakeLock();
 
     if (matchState._phaseBeforePause === 'transition') {
       showTurnTransition({ isFirstTurn: false });
@@ -1000,6 +1112,13 @@
     isAdvancingStep = false;
     elOverlayTransition.classList.add('hidden');
     elOverlayPause.classList.add('hidden');
+
+    // Compute & save personal best records once per finished match
+    if (matchState && !matchState._recordResults) {
+      matchState._recordResults = matchState.players.map((player) =>
+        Storage.checkAndSaveRecord(player, Engine.getStats(player))
+      );
+    }
 
     setScreen('summary');
     soundEngine.playVictory();
@@ -1028,19 +1147,51 @@
     elSummaryCards.innerHTML = '';
 
     verdict.players.forEach(({ player, stats }, idx) => {
+      const recInfo = matchState._recordResults && matchState._recordResults[idx]
+        ? matchState._recordResults[idx]
+        : null;
+      const isNewRecord = Boolean(recInfo && recInfo.isNewRecord);
+      const bestRec = recInfo ? recInfo.record : null;
+
       const isWinner = verdict.isSolo
-        ? Boolean(verdict.completedRosco)
+        ? Boolean(verdict.completedRosco || isNewRecord)
         : !verdict.isTie && verdict.winnerIndex === idx;
       const card = document.createElement('article');
       card.className = 'summary-card' + (isWinner ? ' is-winner' : '');
 
-      const badgeHtml = verdict.isSolo
+      const primaryBadgeHtml = verdict.isSolo
         ? '<span class="winner-crown">' +
           (verdict.completedRosco ? '★ ' + strings.soloBadgePerfect : '★ ' + strings.soloBadgeDone) +
           '</span>'
         : isWinner
           ? '<span class="winner-crown">👑 ' + (config.uiLang === 'es' ? 'GANADOR' : 'WINNER') + '</span>'
           : '';
+
+      const recordBadgeHtml = isNewRecord
+        ? '<span class="record-badge">🏆 ' + escapeHtml(strings.newRecordBadge) + '</span>'
+        : '';
+
+      const badgeHtml =
+        primaryBadgeHtml || recordBadgeHtml
+          ? '<div class="summary-badges-stack">' + primaryBadgeHtml + recordBadgeHtml + '</div>'
+          : '';
+
+      const bestRecFootHtml = bestRec
+        ? '<div class="summary-record-foot">' +
+          '<span>' +
+          escapeHtml(strings.bestRecordPrefix) +
+          ' ' +
+          escapeHtml(strings.bracketNames[player.bracket] || player.bracket) +
+          '</span>' +
+          '<strong>' +
+          bestRec.correct +
+          ' / ' +
+          bestRec.total +
+          ' (' +
+          escapeHtml(bestRec.playerName) +
+          ')</strong>' +
+          '</div>'
+        : '';
 
       const dotsHtml = player.wheel
         .map(
@@ -1093,7 +1244,8 @@
         '</span><strong style="color:#fde68a">' +
         stats.completionPct +
         '%</strong></div>' +
-        '</div>';
+        '</div>' +
+        bestRecFootHtml;
 
       elSummaryCards.appendChild(card);
     });
@@ -1232,6 +1384,11 @@
 
       elPanelName[idx].textContent = player.name;
       elPanelAge[idx].textContent = formatPlayerShortTag(player);
+      if (elPanelRound[idx]) {
+        const roundNum = player.round || 1;
+        elPanelRound[idx].textContent = strings.roundPrefix + ' ' + roundNum;
+        elPanelRound[idx].classList.toggle('is-second-round', roundNum >= 2);
+      }
       elStatCorrect[idx].textContent = String(stats.correct);
       elStatWrong[idx].textContent = String(stats.wrong);
       elStatRemaining[idx].textContent = String(stats.remaining);
@@ -1320,6 +1477,16 @@
     }
   }
 
+  function updateTypedAnswerVisibility() {
+    if (!elTypedAnswerForm) return;
+    const micUnavailable = !config.micEnabled || !speech.isAsrSupported || micPermissionDenied;
+    const showTyped = keyboardInputForced || micUnavailable;
+    elTypedAnswerForm.classList.toggle('hidden', !showTyped);
+    if (elBtnToggleKeyboard) {
+      elBtnToggleKeyboard.classList.toggle('is-active-host', showTyped);
+    }
+  }
+
   function updateCapabilityBanner() {
     const strings = t();
     const notices = [];
@@ -1337,6 +1504,7 @@
     } else {
       elCapabilityBanner.classList.add('hidden');
     }
+    updateTypedAnswerVisibility();
   }
 
   function capitalize(word) {
@@ -1376,6 +1544,7 @@
     [0, 1].forEach((idx) => {
       elInputName[idx].addEventListener('input', (e) => {
         config.players[idx].name = e.target.value;
+        populatePerPlayerTimeDropdowns();
         persistConfig();
       });
 
@@ -1427,10 +1596,41 @@
       const btn = e.target.closest('.preset-pill');
       if (!btn) return;
       config.timePerPlayer = Number(btn.dataset.time);
+      if (!config.perPlayerTimeEnabled) {
+        config.playerTimes = [config.timePerPlayer, config.timePerPlayer];
+        populatePerPlayerTimeDropdowns();
+      }
       elTimePresets.querySelectorAll('.preset-pill').forEach((p) => {
         p.classList.toggle('is-selected', p === btn);
       });
       persistConfig();
+    });
+
+    if (elTogglePerPlayerTime) {
+      elTogglePerPlayerTime.addEventListener('change', () => {
+        config.perPlayerTimeEnabled = elTogglePerPlayerTime.checked;
+        if (config.perPlayerTimeEnabled && config.playerTimes[0] === config.playerTimes[1]) {
+          // Suggest a gentle default handicap when players are in different age/adult brackets
+          const b0 = Questions.getQuestionBracket(config.players[0]);
+          const b1 = Questions.getQuestionBracket(config.players[1]);
+          const order = ['4-6', '7-9', '10-12', '13+', 'adult-easy', 'adult-medium', 'adult-hard'];
+          const r0 = order.indexOf(b0);
+          const r1 = order.indexOf(b1);
+          if (r0 !== r1) {
+            config.playerTimes = r0 < r1 ? [300, 180] : [180, 300];
+          }
+        }
+        syncPerPlayerTimeUI();
+        persistConfig();
+      });
+    }
+
+    [0, 1].forEach((idx) => {
+      if (!elSelectPlayerTime[idx]) return;
+      elSelectPlayerTime[idx].addEventListener('change', (e) => {
+        config.playerTimes[idx] = Number(e.target.value);
+        persistConfig();
+      });
     });
 
     elToggleNye.addEventListener('change', () => {
@@ -1550,6 +1750,26 @@
       updateVoiceOnlyUI();
     });
 
+    if (elBtnToggleKeyboard) {
+      elBtnToggleKeyboard.addEventListener('click', () => {
+        keyboardInputForced = !keyboardInputForced;
+        updateTypedAnswerVisibility();
+        if (keyboardInputForced && elInputTypedAnswer) {
+          elInputTypedAnswer.focus();
+        }
+      });
+    }
+
+    if (elTypedAnswerForm && elInputTypedAnswer) {
+      elTypedAnswerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = (elInputTypedAnswer.value || '').trim();
+        if (!val) return;
+        elInputTypedAnswer.value = '';
+        evaluateAndProcessInput(val, [val]);
+      });
+    }
+
     // Overlays
     elBtnTransitionGo.addEventListener('click', () => skipTurnTransitionNow());
     elBtnTransitionUndo.addEventListener('click', () => handleUndo());
@@ -1629,10 +1849,18 @@
       }
     });
 
-    // Stop camera & speech cleanly if user closes tab
+    // Re-acquire Screen Wake Lock if user returns to an active match on tablet/mobile
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && screen === 'game' && matchState && matchState.phase === 'playing') {
+        acquireWakeLock();
+      }
+    });
+
+    // Stop camera, speech & wake lock cleanly if user closes tab
     window.addEventListener('beforeunload', () => {
       speech.stopAll();
       camera.stop();
+      releaseWakeLock();
     });
   }
 

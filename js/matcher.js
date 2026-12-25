@@ -46,6 +46,26 @@
   // Treated as pass when said on their own (or with simple hesitation fillers like "eh", "pues", "mmm")
   const PASS_STANDALONE_WORDS = ['paso', 'pasar', 'siguiente', 'saltar', 'salta'];
 
+  const REPLAY_CONTAINED_PHRASES = [
+    'repetir pregunta',
+    'repetir pista',
+    'repetir audio',
+    'repetir la pregunta',
+    'repetir la pista',
+    'repiteme la pista',
+    'repiteme la pregunta',
+    'puedes repetir',
+    'otra vez',
+    'de nuevo',
+    'no he oido',
+    'no lo he oido',
+    'no te he oido',
+    'no escuche',
+    'no te escuche'
+  ];
+
+  const REPLAY_STANDALONE_WORDS = ['repetir', 'repite', 'repiteme'];
+
   /**
    * Normalizes Spanish text:
    * - lowercase
@@ -192,6 +212,27 @@
     return false;
   }
 
+  function isReplayPhrase(transcript) {
+    const norm = normalizeText(transcript);
+    if (!norm) return false;
+
+    const stripped = stripFillersAndArticles(norm);
+
+    for (const phrase of REPLAY_CONTAINED_PHRASES) {
+      if (norm === phrase || containsWholePhrase(norm, phrase)) {
+        return true;
+      }
+    }
+
+    for (const word of REPLAY_STANDALONE_WORDS) {
+      if (norm === word || stripped === word) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   function containsWholePhrase(haystack, needle) {
     if (!haystack || !needle) return false;
     return (' ' + haystack + ' ').includes(' ' + needle + ' ');
@@ -286,7 +327,7 @@
 
   /**
    * Evaluates a spoken transcript against the active question.
-   * Returns: { outcome: 'empty' | 'pass' | 'correct' | 'wrong', normalized, reason?, matchedTerm? }
+   * Returns: { outcome: 'empty' | 'replay' | 'pass' | 'correct' | 'wrong', normalized, reason?, matchedTerm? }
    */
   function evaluateAnswer(transcript, question, options) {
     const normFull = normalizeText(transcript);
@@ -296,9 +337,15 @@
 
     const normStripped = stripFillersAndArticles(normFull);
     const expectedNorm = question && question.answer ? normalizeText(question.answer) : '';
+    const isExactExpected = Boolean(expectedNorm && (normFull === expectedNorm || normStripped === expectedNorm));
+
+    // Voice replay command ("repetir", "otra vez", "no he oído")
+    if (!isExactExpected && isReplayPhrase(normFull)) {
+      return { outcome: 'replay', normalized: normFull, reason: 'keyword' };
+    }
 
     // Never treat the exact expected answer as a pass if a custom question uses one of those words
-    if ((!expectedNorm || (normFull !== expectedNorm && normStripped !== expectedNorm)) && isPassPhrase(normFull)) {
+    if (!isExactExpected && isPassPhrase(normFull)) {
       return { outcome: 'pass', normalized: normFull, reason: 'keyword' };
     }
 
@@ -333,6 +380,7 @@
     stripFillersAndArticles,
     levenshtein,
     isPassPhrase,
+    isReplayPhrase,
     evaluateAnswer,
     initialsCompatible
   };
