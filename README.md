@@ -74,7 +74,8 @@ node tests/run-tests.js
 │   ├── i18n.js         # ES/EN UI strings & Spanish TTS letter pronunciation map
 │   ├── storage.js      # localStorage settings persistence & clamping
 │   ├── questions.js       # Core Spanish question bank & wheel builder (7 age/adult brackets)
-│   ├── questions-extra.js # Expanded clues bringing every bracket to 5+ questions per letter (945+ total)
+│   ├── questions-extra.js # Base expansion clues
+│   ├── bank/              # Modular per-bracket clue banks (21+ clues/letter/bracket, 147+/letter, 3,971 total)
 │   ├── matcher.js      # Accent normalization, pass-phrase & fuzzy pronunciation matcher
 │   ├── audio.js        # Procedural Web Audio API sound effects
 │   ├── speech.js       # Web Speech TTS queue/cancellation + SpeechRecognition controller

@@ -2828,13 +2828,25 @@
   global.RoscoKids.Questions = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
-    try {
-      const extraBank = require('./questions-extra.js');
-      if (extraBank && typeof extraBank === 'object') {
-        addQuestions(extraBank);
+    const extraModules = [
+      './questions-extra.js',
+      './bank/kids-4-6.js',
+      './bank/kids-7-9.js',
+      './bank/kids-10-12.js',
+      './bank/kids-13-plus.js',
+      './bank/adult-easy.js',
+      './bank/adult-medium.js',
+      './bank/adult-hard.js'
+    ];
+    extraModules.forEach((modPath) => {
+      try {
+        const extraBank = require(modPath);
+        if (extraBank && typeof extraBank === 'object') {
+          addQuestions(extraBank);
+        }
+      } catch (_err) {
+        // Optional expansion module not present
       }
-    } catch (_err) {
-      // Optional extra bank not present
-    }
+    });
   }
 })(typeof window !== 'undefined' ? window : globalThis);

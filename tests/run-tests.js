@@ -24,21 +24,30 @@ function test(name, fn) {
 
 console.log('\n1. Question Bank Integrity Tests');
 
-test('All 7 brackets (4 kid age brackets + 3 adult difficulty levels) cover all 27 Spanish letters with >= 5 questions each', () => {
+test('All 7 brackets cover all 27 Spanish letters with >= 21 clues per letter per bracket (>= 147 per letter total)', () => {
   const brackets = ['4-6', '7-9', '10-12', '13+', 'adult-easy', 'adult-medium', 'adult-hard'];
   assert.strictEqual(Questions.ALPHABET_FULL.length, 27);
   assert.strictEqual(Questions.ALPHABET_NO_NYE.length, 26);
 
   let totalQuestions = 0;
-  for (const bracket of brackets) {
-    assert.ok(Questions.QUESTION_BANK[bracket], 'Missing bracket ' + bracket);
-    for (const letter of Questions.ALPHABET_FULL) {
+  for (const letter of Questions.ALPHABET_FULL) {
+    let perLetterAcrossAllBrackets = 0;
+    for (const bracket of brackets) {
+      assert.ok(Questions.QUESTION_BANK[bracket], 'Missing bracket ' + bracket);
       const list = Questions.QUESTION_BANK[bracket][letter];
-      assert.ok(Array.isArray(list) && list.length >= 5, `Bracket ${bracket} letter ${letter} must have >= 5 questions (got ${list ? list.length : 0})`);
+      assert.ok(
+        Array.isArray(list) && list.length >= 21,
+        `Bracket ${bracket} letter ${letter} must have >= 21 questions (got ${list ? list.length : 0})`
+      );
+      perLetterAcrossAllBrackets += list.length;
       totalQuestions += list.length;
     }
+    assert.ok(
+      perLetterAcrossAllBrackets >= 147,
+      `Letter ${letter} must have >= 147 total clues across brackets (got ${perLetterAcrossAllBrackets})`
+    );
   }
-  assert.ok(totalQuestions >= 945, `Expected >= 945 total questions, got ${totalQuestions}`);
+  assert.ok(totalQuestions >= 3969, `Expected >= 3969 total questions, got ${totalQuestions}`);
 });
 
 test('Every question strictly satisfies its letter rule (starts/contains), preserves Ñ, and does not leak its answer in the clue', () => {
@@ -478,9 +487,9 @@ test('Storage handles SecurityError when localStorage getter throws', () => {
   assert.strictEqual(saved.players[1].age, 9);
 });
 
-test('A 12-year-old can play 5 consecutive solo matches with zero repeated questions', () => {
+test('A 12-year-old can play 21 consecutive solo matches with zero repeated questions', () => {
   const seen = new Set();
-  for (let game = 0; game < 5; game++) {
+  for (let game = 0; game < 21; game++) {
     const match = Engine.createMatch(
       {
         uiLang: 'es',
@@ -499,7 +508,7 @@ test('A 12-year-old can play 5 consecutive solo matches with zero repeated quest
       seen.add(entry.question.id);
     }
   }
-  assert.strictEqual(seen.size, 135);
+  assert.strictEqual(seen.size, 567);
 });
 
 test('Storage records, loads, and clears seen question history cleanly', () => {
