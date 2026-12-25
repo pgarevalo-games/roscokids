@@ -70,6 +70,7 @@
   const elBtnTestVoice = $('btn-test-voice');
   const elBtnStartMatch = $('btn-start-match');
 
+  const elBtnBackHub = $('btn-back-hub');
   const elBtnLangToggle = $('btn-lang-toggle');
   const elLangEs = $('lang-pill-es');
   const elLangEn = $('lang-pill-en');
@@ -299,6 +300,10 @@
         node.textContent = strings[key];
       }
     });
+
+    if (elBtnBackHub) {
+      elBtnBackHub.setAttribute('aria-label', strings.backHubAria);
+    }
 
     elLangEs.classList.toggle('is-selected', config.uiLang === 'es');
     elLangEn.classList.toggle('is-selected', config.uiLang === 'en');

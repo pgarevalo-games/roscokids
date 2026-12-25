@@ -35,7 +35,8 @@
     es: {
       appTitle: 'RoscoKids',
       appSubtitle: 'Juego del Rosco por voz para 1 o 2 jugadores',
-      arcadeBackBtn: 'Arcade',
+      backHubBtn: '← Todos los juegos',
+      backHubAria: 'Volver al catálogo de pgarevalo-games',
       langToggleLabel: 'ES / EN',
       setupHeading: 'Prepara tu Rosco',
       setupSubheading: 'Juega en solitario contra el reloj o en duelo de 2 jugadores, con pistas habladas adaptadas a cada perfil.',
@@ -204,7 +205,8 @@
     en: {
       appTitle: 'RoscoKids',
       appSubtitle: 'Voice-first Spanish alphabet wheel for 1 or 2 players',
-      arcadeBackBtn: 'Arcade',
+      backHubBtn: '← All Games',
+      backHubAria: 'Back to pgarevalo-games hub',
       langToggleLabel: 'ES / EN',
       setupHeading: 'Set Up Your Alphabet Wheel',
       setupSubheading: 'Play solo against the clock or face off in a 2-player duel with spoken clues tailored to each player.',
