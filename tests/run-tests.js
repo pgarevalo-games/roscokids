@@ -470,6 +470,36 @@ test('Storage sanitizes and persists configuration round-trip', () => {
 
   const loaded = Storage.loadConfig(mockStorage);
   assert.deepStrictEqual(loaded, saved);
+
+  // Verify new time clamping (150-360s) and Unlimited (0) support + defaults
+  assert.strictEqual(Storage.DEFAULT_CONFIG.timePerPlayer, 240);
+  assert.strictEqual(Storage.DEFAULT_CONFIG.speechRate, 1.05);
+  assert.strictEqual(Storage.sanitizeConfig({ timePerPlayer: 90 }).timePerPlayer, 150);
+  assert.strictEqual(Storage.sanitizeConfig({ timePerPlayer: 500 }).timePerPlayer, 360);
+  assert.strictEqual(Storage.sanitizeConfig({ timePerPlayer: 0 }).timePerPlayer, 0);
+});
+
+test('Unlimited time mode (timePerPlayer: 0) never expires and computes summary cleanly', () => {
+  const m = Engine.createMatch({
+    uiLang: 'es',
+    playerCount: 1,
+    players: [{ name: 'Lucía', type: 'kid', age: 6 }],
+    timePerPlayer: 0
+  });
+  assert.strictEqual(m.unlimitedTime, true);
+  assert.strictEqual(m.players[0].remainingTime, null);
+  m.phase = 'playing';
+
+  const tick = Engine.tickClock(m, 999);
+  assert.strictEqual(tick.timedOut, false);
+  assert.strictEqual(tick.matchEnded, false);
+  assert.strictEqual(m.players[0].remainingTime, null);
+
+  m.players[0].wheel.forEach((e) => (e.status = 'correct'));
+  m.players[0].finished = true;
+  const verdict = Engine.determineWinner(m);
+  assert.strictEqual(verdict.isSolo, true);
+  assert.strictEqual(verdict.completedRosco, true);
 });
 
 test('Storage handles SecurityError when localStorage getter throws', () => {

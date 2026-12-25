@@ -92,6 +92,7 @@
   const elClueTextDisplay = $('clue-text-display');
   const elHostAnswerPeek = $('host-answer-peek');
   const elLiveTranscript = $('live-transcript-text');
+  const elBtnAnswerNow = $('btn-answer-now');
   const elBtnReplayClue = $('btn-replay-clue');
 
   const elBtnCorrect = $('btn-override-correct');
@@ -155,8 +156,8 @@
   });
 
   const wheelViews = [
-    Wheel.createWheelView($('wheel-mount-0'), 0, () => retryCamera()),
-    Wheel.createWheelView($('wheel-mount-1'), 1, () => retryCamera())
+    Wheel.createWheelView($('wheel-mount-0'), 0, () => retryCamera(), (idx) => handleWheelHubTap(idx)),
+    Wheel.createWheelView($('wheel-mount-1'), 1, () => retryCamera(), (idx) => handleWheelHubTap(idx))
   ];
 
   // ==================== Helpers ====================
@@ -179,6 +180,15 @@
       return strings.bracketNames[player.bracket] || formatPlayerShortTag(player);
     }
     return player.age + ' ' + strings.yearsSuffix + ' · ' + strings.bracketNames[player.bracket];
+  }
+
+  function formatRemainingTime(player, withUnit) {
+    const strings = t();
+    if (!player || player.remainingTime === null) {
+      return withUnit ? strings.unlimitedShort : '∞';
+    }
+    const secs = Math.ceil(player.remainingTime);
+    return withUnit ? secs + ' ' + strings.secondsShort : String(secs);
   }
 
   function clearAsyncTimers() {
@@ -575,7 +585,7 @@
     elTransitionPlayerName.textContent = activePlayer.name;
     elTransitionMeta.textContent = formatPlayerFullMeta(activePlayer);
     elTransitionLetter.textContent = activeEntry ? activeEntry.letter : '—';
-    elTransitionTime.textContent = Math.ceil(activePlayer.remainingTime) + ' ' + strings.secondsShort;
+    elTransitionTime.textContent = formatRemainingTime(activePlayer, true);
     elBtnTransitionUndo.classList.toggle('hidden', matchState.history.length === 0 || Boolean(options.isFirstTurn));
 
     elOverlayTransition.classList.remove('hidden');
@@ -703,6 +713,44 @@
         updateWheelViews();
       }
     });
+  }
+
+  function interruptAndAnswerNow() {
+    if (screen !== 'game' || !matchState || matchState.phase !== 'playing' || isAdvancingStep) return;
+    if (!isSpeakingClue && micState === 'listening') return;
+
+    if (echoResumeTimerId) {
+      clearTimeout(echoResumeTimerId);
+      echoResumeTimerId = null;
+    }
+
+    questionCycleId++;
+    const myCycle = questionCycleId;
+
+    speech.cancelSpeech();
+    isSpeakingClue = false;
+    clueAutoReadDone = true;
+    updateAudioStatusUI();
+    updateWheelViews();
+
+    if (config.micEnabled && speech.isAsrSupported && !micPermissionDenied) {
+      echoResumeTimerId = setTimeout(() => {
+        if (myCycle !== questionCycleId || screen !== 'game' || !matchState || matchState.phase !== 'playing') {
+          return;
+        }
+        speech.startListening();
+        updateAudioStatusUI();
+        updateWheelViews();
+      }, 120);
+    }
+  }
+
+  function handleWheelHubTap(playerIdx) {
+    if (screen !== 'game' || !matchState || matchState.phase !== 'playing') return;
+    if (playerIdx !== matchState.activePlayerIndex) return;
+    if (isSpeakingClue) {
+      interruptAndAnswerNow();
+    }
   }
 
   // ==================== Answer Evaluation (Voice & Manual Overrides) ====================
@@ -1038,9 +1086,7 @@
         '<div class="summary-metric"><span>' +
         strings.summaryTimeLeft +
         '</span><strong style="color:#7dd3fc">' +
-        Math.ceil(player.remainingTime) +
-        ' ' +
-        strings.secondsShort +
+        escapeHtml(formatRemainingTime(player, true)) +
         '</strong></div>' +
         '<div class="summary-metric"><span>' +
         strings.summaryCompletion +
@@ -1129,6 +1175,11 @@
   function updateTimersOnly() {
     if (!matchState) return;
     matchState.players.forEach((player, idx) => {
+      if (player.remainingTime === null) {
+        elTimerVal[idx].textContent = '∞';
+        elPanelTimer[idx].classList.remove('is-warning', 'is-critical');
+        return;
+      }
       const secs = Math.ceil(player.remainingTime);
       elTimerVal[idx].textContent = String(secs);
       elPanelTimer[idx].classList.toggle('is-warning', secs <= 30 && secs > 10 && !player.finished);
@@ -1256,6 +1307,17 @@
 
     elAudioStatusPill.className = 'audio-status-pill ' + cls;
     elAudioStatusText.textContent = label;
+
+    // Show "Responder ya / Answer Now" while TTS is reading so quick players can interrupt and speak immediately
+    if (elBtnAnswerNow) {
+      const canInterrupt =
+        screen === 'game' &&
+        Boolean(matchState) &&
+        matchState.phase === 'playing' &&
+        !isAdvancingStep &&
+        isSpeakingClue;
+      elBtnAnswerNow.classList.toggle('hidden', !canInterrupt);
+    }
   }
 
   function updateCapabilityBanner() {
@@ -1466,7 +1528,13 @@
       syncSetupFormFromConfig();
     });
 
-    // Replay & Host Override buttons
+    // Replay, Interrupt-to-Answer & Host Override buttons
+    if (elBtnAnswerNow) {
+      elBtnAnswerNow.addEventListener('click', () => {
+        interruptAndAnswerNow();
+      });
+    }
+
     elBtnReplayClue.addEventListener('click', () => {
       if (matchState && matchState.phase === 'playing') {
         deliverCurrentClue(false);
@@ -1534,7 +1602,12 @@
 
       if (matchState.phase !== 'playing') return;
 
-      if (key === 'c' || key === '1') {
+      if (key === 'enter') {
+        if (isSpeakingClue) {
+          e.preventDefault();
+          interruptAndAnswerNow();
+        }
+      } else if (key === 'c' || key === '1') {
         e.preventDefault();
         applyOutcome('correct');
       } else if (key === 'w' || key === '2') {

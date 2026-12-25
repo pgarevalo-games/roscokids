@@ -13,7 +13,7 @@
       { name: '', type: 'kid', age: 6, adultLevel: 'medium' },
       { name: '', type: 'kid', age: 9, adultLevel: 'medium' }
     ],
-    timePerPlayer: 150,
+    timePerPlayer: 240,
     includeNye: true,
     simplifyYounger: true,
     voiceOnly: true,
@@ -21,7 +21,7 @@
     micEnabled: true,
     soundEffects: true,
     voiceURI: '',
-    speechRate: 0.95,
+    speechRate: 1.05,
     speechPitch: 1.05
   };
 
@@ -44,6 +44,12 @@
       adultLevel: VALID_ADULT_LEVELS.includes(rawP.adultLevel) ? rawP.adultLevel : 'medium'
     });
 
+    const rawTime = Number(src.timePerPlayer);
+    const sanitizedTime =
+      rawTime === 0
+        ? 0
+        : Math.round(clampNumber(src.timePerPlayer, 150, 360, DEFAULT_CONFIG.timePerPlayer));
+
     return {
       uiLang: src.uiLang === 'en' ? 'en' : 'es',
       playerCount: Number(src.playerCount) === 1 ? 1 : 2,
@@ -51,7 +57,7 @@
         sanitizePlayer(p1, DEFAULT_CONFIG.players[0].age),
         sanitizePlayer(p2, DEFAULT_CONFIG.players[1].age)
       ],
-      timePerPlayer: Math.round(clampNumber(src.timePerPlayer, 45, 300, DEFAULT_CONFIG.timePerPlayer)),
+      timePerPlayer: sanitizedTime,
       includeNye: typeof src.includeNye === 'boolean' ? src.includeNye : DEFAULT_CONFIG.includeNye,
       simplifyYounger:
         typeof src.simplifyYounger === 'boolean'
