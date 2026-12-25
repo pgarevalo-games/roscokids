@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoscoKids — Pasapalabra por voz para 1 o 2 jugadores</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
+</head>
+<body>
+  <div class="studio-backdrop" aria-hidden="true"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <span class="brand-dot d1"></span>
+        <span class="brand-dot d2"></span>
+        <span class="brand-dot d3"></span>
+        <span class="brand-dot d4"></span>
+        <span class="brand-letter">R</span>
+      </div>
+      <div class="brand-text">
+        <h1 class="brand-title" data-i18n="appTitle">RoscoKids</h1>
+        <p class="brand-subtitle" data-i18n="appSubtitle">Pasapalabra por voz para 1 o 2 jugadores</p>
+      </div>
+    </div>
+
+    <div class="top-bar-actions">
+      <div id="game-header-controls" class="game-header-controls hidden">
+        <button type="button" id="btn-toggle-voice-only" class="chip-btn" title="Modo solo voz">
+          <span class="chip-icon" aria-hidden="true">🎧</span>
+          <span id="voice-only-chip-label">Solo voz</span>
+        </button>
+        <button type="button" id="btn-pause" class="chip-btn">
+          <span aria-hidden="true">⏸</span>
+          <span data-i18n="pauseBtn">Pausa</span>
+        </button>
+        <button type="button" id="btn-restart" class="chip-btn">
+          <span aria-hidden="true">↻</span>
+          <span data-i18n="restartBtn">Reiniciar</span>
+        </button>
+        <button type="button" id="btn-to-setup" class="chip-btn">
+          <span aria-hidden="true">⚙</span>
+          <span data-i18n="setupBtn">Ajustes</span>
+        </button>
+      </div>
+
+      <button type="button" id="btn-lang-toggle" class="lang-btn" aria-label="Switch interface language">
+        <span id="lang-pill-es" class="lang-pill is-selected">ES</span>
+        <span class="lang-sep">/</span>
+        <span id="lang-pill-en" class="lang-pill">EN</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== SETUP SCREEN ==================== -->
+    <section id="screen-setup" class="screen screen-setup" aria-labelledby="setup-heading">
+      <div class="setup-hero">
+        <h2 id="setup-heading" class="setup-title" data-i18n="setupHeading">Prepara tu Rosco</h2>
+        <p class="setup-subtitle" data-i18n="setupSubheading">
+          Juega en solitario contra el reloj o en duelo de 2 jugadores, con pistas habladas adaptadas a cada perfil.
+        </p>
+        <div class="mode-switch-wrap">
+          <div id="player-count-switch" class="mode-switch" role="radiogroup" aria-label="Number of players">
+            <button type="button" class="mode-pill" data-player-count="1">
+              <span aria-hidden="true">👤</span>
+              <span data-i18n="mode1Player">1 Jugador</span>
+            </button>
+            <button type="button" class="mode-pill is-selected" data-player-count="2">
+              <span aria-hidden="true">👥</span>
+              <span data-i18n="mode2Players">2 Jugadores</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="startup-error-banner" class="capability-banner hidden" role="alert"></div>
+
+      <form id="setup-form" class="setup-grid" novalidate onsubmit="return false;">
+        <!-- Contestants Row -->
+        <div id="contestants-row" class="contestants-row">
+          <!-- Player 1 Card -->
+          <div id="setup-player-card-0" class="setup-card player-card player-card-0">
+            <div class="card-header">
+              <span class="player-badge badge-p0" data-i18n="player1Label">Jugador 1</span>
+              <span id="p0-bracket-preview" class="bracket-pill">Pequeños (4–6) · 24 letras</span>
+            </div>
+
+            <div class="field-group">
+              <label for="input-p0-name" data-i18n="nameLabel">Nombre (opcional)</label>
+              <input
+                type="text"
+                id="input-p0-name"
+                maxlength="28"
+                autocomplete="off"
+                placeholder="Ej. Lucía"
+              />
+            </div>
+
+            <div class="field-group">
+              <div class="player-type-switch" role="group" aria-label="Player 1 type">
+                <button type="button" class="type-pill is-selected" data-player-idx="0" data-player-type="kid" data-i18n="playerTypeKid">Niño / Joven</button>
+                <button type="button" class="type-pill" data-player-idx="0" data-player-type="adult" data-i18n="playerTypeAdult">Adulto</button>
+              </div>
+            </div>
+
+            <div id="p0-age-group" class="field-group">
+              <label for="input-p0-age" data-i18n="ageLabel">Edad</label>
+              <div class="age-stepper">
+                <button type="button" class="stepper-btn" data-age-target="0" data-age-delta="-1" aria-label="Decrease age">−</button>
+                <select id="input-p0-age" class="age-select" aria-label="Player 1 age">
+                  <option value="4">4 años</option>
+                  <option value="5">5 años</option>
+                  <option value="6" selected>6 años</option>
+                  <option value="7">7 años</option>
+                  <option value="8">8 años</option>
+                  <option value="9">9 años</option>
+                  <option value="10">10 años</option>
+                  <option value="11">11 años</option>
+                  <option value="12">12 años</option>
+                  <option value="13">13 años</option>
+                  <option value="14">14 años</option>
+                  <option value="15">15 años</option>
+                  <option value="16">16 años</option>
+                </select>
+                <button type="button" class="stepper-btn" data-age-target="0" data-age-delta="1" aria-label="Increase age">+</button>
+              </div>
+            </div>
+
+            <div id="p0-adult-level-group" class="field-group hidden">
+              <label data-i18n="adultLevelLabel">Nivel de dificultad</label>
+              <div class="level-selector" role="radiogroup" aria-label="Player 1 adult difficulty">
+                <button type="button" class="level-pill level-easy" data-player-idx="0" data-adult-level="easy">Fácil</button>
+                <button type="button" class="level-pill level-medium is-selected" data-player-idx="0" data-adult-level="medium">Medio</button>
+                <button type="button" class="level-pill level-hard" data-player-idx="0" data-adult-level="hard">Difícil</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Player 2 Card -->
+          <div id="setup-player-card-1" class="setup-card player-card player-card-1">
+            <div class="card-header">
+              <span class="player-badge badge-p1" data-i18n="player2Label">Jugador 2</span>
+              <span id="p1-bracket-preview" class="bracket-pill">Exploradores (7–9) · 27 letras</span>
+            </div>
+
+            <div class="field-group">
+              <label for="input-p1-name" data-i18n="nameLabel">Nombre (opcional)</label>
+              <input
+                type="text"
+                id="input-p1-name"
+                maxlength="28"
+                autocomplete="off"
+                placeholder="Ej. Mateo"
+              />
+            </div>
+
+            <div class="field-group">
+              <div class="player-type-switch" role="group" aria-label="Player 2 type">
+                <button type="button" class="type-pill is-selected" data-player-idx="1" data-player-type="kid" data-i18n="playerTypeKid">Niño / Joven</button>
+                <button type="button" class="type-pill" data-player-idx="1" data-player-type="adult" data-i18n="playerTypeAdult">Adulto</button>
+              </div>
+            </div>
+
+            <div id="p1-age-group" class="field-group">
+              <label for="input-p1-age" data-i18n="ageLabel">Edad</label>
+              <div class="age-stepper">
+                <button type="button" class="stepper-btn" data-age-target="1" data-age-delta="-1" aria-label="Decrease age">−</button>
+                <select id="input-p1-age" class="age-select" aria-label="Player 2 age">
+                  <option value="4">4 años</option>
+                  <option value="5">5 años</option>
+                  <option value="6">6 años</option>
+                  <option value="7">7 años</option>
+                  <option value="8">8 años</option>
+                  <option value="9" selected>9 años</option>
+                  <option value="10">10 años</option>
+                  <option value="11">11 años</option>
+                  <option value="12">12 años</option>
+                  <option value="13">13 años</option>
+                  <option value="14">14 años</option>
+                  <option value="15">15 años</option>
+                  <option value="16">16 años</option>
+                </select>
+                <button type="button" class="stepper-btn" data-age-target="1" data-age-delta="1" aria-label="Increase age">+</button>
+              </div>
+            </div>
+
+            <div id="p1-adult-level-group" class="field-group hidden">
+              <label data-i18n="adultLevelLabel">Nivel de dificultad</label>
+              <div class="level-selector" role="radiogroup" aria-label="Player 2 adult difficulty">
+                <button type="button" class="level-pill level-easy" data-player-idx="1" data-adult-level="easy">Fácil</button>
+                <button type="button" class="level-pill level-medium is-selected" data-player-idx="1" data-adult-level="medium">Medio</button>
+                <button type="button" class="level-pill level-hard" data-player-idx="1" data-adult-level="hard">Difícil</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Columns -->
+        <div class="settings-row">
+          <!-- Wheel Rules Card -->
+          <div class="setup-card">
+            <h3 class="section-heading" data-i18n="wheelOptionsTitle">Reglas del Rosco</h3>
+
+            <div class="field-group">
+              <label data-i18n="timePerPlayerLabel">Tiempo por jugador</label>
+              <div id="time-presets" class="pill-selector" role="radiogroup" aria-label="Time per player">
+                <button type="button" class="preset-pill" data-time="90">90 s</button>
+                <button type="button" class="preset-pill" data-time="120">120 s</button>
+                <button type="button" class="preset-pill is-selected" data-time="150">150 s</button>
+                <button type="button" class="preset-pill" data-time="180">180 s</button>
+                <button type="button" class="preset-pill" data-time="240">240 s</button>
+              </div>
+            </div>
+
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <strong data-i18n="includeNyeLabel">Incluir la letra Ñ</strong>
+                <small data-i18n="includeNyeHint">Rosco completo español de 27 letras</small>
+              </span>
+              <input type="checkbox" id="toggle-include-nye" checked />
+              <span class="toggle-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <strong data-i18n="simplifyYoungerLabel">Simplificar letras difíciles (K, W, X) para peques (4–7 años)</strong>
+                <small data-i18n="simplifyYoungerHint">Aplica solo al jugador de 7 años o menos</small>
+              </span>
+              <input type="checkbox" id="toggle-simplify-younger" checked />
+              <span class="toggle-switch" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <!-- Voice, Camera & Mic Card -->
+          <div class="setup-card">
+            <h3 class="section-heading" data-i18n="voiceAndMediaTitle">Voz, cámara y micrófono</h3>
+
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <strong data-i18n="voiceOnlyLabel">Modo solo voz (ocultar pista escrita)</strong>
+                <small data-i18n="voiceOnlyHint">Los niños escuchan en lugar de leer</small>
+              </span>
+              <input type="checkbox" id="toggle-voice-only" checked />
+              <span class="toggle-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <strong data-i18n="cameraLabel">Cámara en el centro del rosco</strong>
+                <small data-i18n="cameraHint">Muestra al concursante activo en directo</small>
+              </span>
+              <input type="checkbox" id="toggle-camera" checked />
+              <span class="toggle-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <strong data-i18n="micLabel">Micrófono (reconocimiento de voz)</strong>
+                <small data-i18n="micHint">Escucha respuestas y detecta «pasapalabra»</small>
+              </span>
+              <input type="checkbox" id="toggle-mic" checked />
+              <span class="toggle-switch" aria-hidden="true"></span>
+            </label>
+
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <strong data-i18n="soundFxLabel">Efectos de sonido</strong>
+                <small data-i18n="soundFxHint">Tonos de acierto, fallo, turno y tiempo</small>
+              </span>
+              <input type="checkbox" id="toggle-sound-fx" checked />
+              <span class="toggle-switch" aria-hidden="true"></span>
+            </label>
+
+            <div class="voice-controls-box">
+              <div class="field-group">
+                <label for="select-voice" data-i18n="voiceSelectLabel">Voz en español</label>
+                <div class="voice-select-row">
+                  <select id="select-voice"></select>
+                  <button type="button" id="btn-test-voice" class="secondary-btn" data-i18n="testVoiceBtn">Probar voz</button>
+                </div>
+              </div>
+
+              <div class="sliders-row">
+                <div class="field-group">
+                  <label for="range-rate">
+                    <span data-i18n="speechRateLabel">Velocidad de voz</span>
+                    <span id="rate-value" class="slider-val">0.95x</span>
+                  </label>
+                  <input type="range" id="range-rate" min="0.7" max="1.3" step="0.05" value="0.95" />
+                </div>
+
+                <div class="field-group">
+                  <label for="range-pitch">
+                    <span data-i18n="speechPitchLabel">Tono de voz</span>
+                    <span id="pitch-value" class="slider-val">1.05</span>
+                  </label>
+                  <input type="range" id="range-pitch" min="0.7" max="1.3" step="0.05" value="1.05" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="setup-cta-wrap">
+          <button type="button" id="btn-start-match" class="primary-cta-btn">
+            <span class="cta-glow" aria-hidden="true"></span>
+            <span data-i18n="startMatchBtn">¡Empezar partida!</span>
+          </button>
+          <p class="setup-saved-note" data-i18n="setupSavedHint">
+            La configuración se guarda automáticamente en este navegador.
+          </p>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== GAME ARENA SCREEN ==================== -->
+    <section id="screen-game" class="screen screen-game hidden" aria-label="Game Arena">
+      <div id="browser-capability-banner" class="capability-banner hidden" role="status"></div>
+
+      <!-- Dual Independent Wheels Stage -->
+      <div id="arena-stage" class="arena-stage">
+        <!-- Player 1 Wheel Panel -->
+        <article id="player-panel-0" class="wheel-panel panel-p0 is-active-panel">
+          <div class="panel-header">
+            <div class="panel-identity">
+              <span id="panel-status-0" class="turn-status-pill">EN TURNO</span>
+              <h2 id="panel-name-0" class="panel-player-name">Jugador 1</h2>
+              <span id="panel-age-0" class="panel-age-tag">6 años</span>
+            </div>
+            <div id="panel-timer-0" class="clock-pill" aria-live="off">
+              <span class="clock-icon" aria-hidden="true">⏱</span>
+              <span id="timer-val-0" class="clock-value">150</span>
+            </div>
+          </div>
+
+          <div id="wheel-mount-0" class="wheel-mount"></div>
+
+          <div class="panel-stats">
+            <div class="stat-chip stat-correct">
+              <span class="stat-label" data-i18n="correctShort">Aciertos</span>
+              <strong id="stat-correct-0">0</strong>
+            </div>
+            <div class="stat-chip stat-wrong">
+              <span class="stat-label" data-i18n="wrongShort">Fallos</span>
+              <strong id="stat-wrong-0">0</strong>
+            </div>
+            <div class="stat-chip stat-remaining">
+              <span class="stat-label" data-i18n="remainingShort">Restantes</span>
+              <strong id="stat-remaining-0">27</strong>
+            </div>
+          </div>
+        </article>
+
+        <!-- Player 2 Wheel Panel -->
+        <article id="player-panel-1" class="wheel-panel panel-p1 is-dimmed-panel">
+          <div class="panel-header">
+            <div class="panel-identity">
+              <span id="panel-status-1" class="turn-status-pill">EN PAUSA</span>
+              <h2 id="panel-name-1" class="panel-player-name">Jugador 2</h2>
+              <span id="panel-age-1" class="panel-age-tag">9 años</span>
+            </div>
+            <div id="panel-timer-1" class="clock-pill" aria-live="off">
+              <span class="clock-icon" aria-hidden="true">⏱</span>
+              <span id="timer-val-1" class="clock-value">150</span>
+            </div>
+          </div>
+
+          <div id="wheel-mount-1" class="wheel-mount"></div>
+
+          <div class="panel-stats">
+            <div class="stat-chip stat-correct">
+              <span class="stat-label" data-i18n="correctShort">Aciertos</span>
+              <strong id="stat-correct-1">0</strong>
+            </div>
+            <div class="stat-chip stat-wrong">
+              <span class="stat-label" data-i18n="wrongShort">Fallos</span>
+              <strong id="stat-wrong-1">0</strong>
+            </div>
+            <div class="stat-chip stat-remaining">
+              <span class="stat-label" data-i18n="remainingShort">Restantes</span>
+              <strong id="stat-remaining-1">27</strong>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Voice-First Clue & Live Transcript Console -->
+      <section class="voice-console" aria-live="polite">
+        <div class="console-letter-col">
+          <span id="console-player-chip" class="console-player-chip theme-0">Jugador 1</span>
+          <div class="console-letter-badge">
+            <span id="console-letter-mode" class="console-mode-label">Empieza por</span>
+            <strong id="console-letter-char" class="console-letter-char">A</strong>
+          </div>
+        </div>
+
+        <div class="console-center-col">
+          <div class="console-status-row">
+            <div id="audio-status-pill" class="audio-status-pill state-idle">
+              <span class="eq-bars" aria-hidden="true">
+                <i></i><i></i><i></i><i></i>
+              </span>
+              <span id="audio-status-text">Leyendo pista...</span>
+            </div>
+            <div id="feedback-toast" class="feedback-toast hidden"></div>
+          </div>
+
+          <!-- Clue Box: Hidden/Blurred in Voice-Only Mode -->
+          <div id="clue-box" class="clue-box is-voice-only">
+            <div class="clue-voice-veil">
+              <span class="veil-icon" aria-hidden="true">🎧</span>
+              <span id="clue-veil-label" data-i18n="listenPrompt">Escucha la pista con atención...</span>
+            </div>
+            <p id="clue-text-display" class="clue-text"></p>
+            <p id="host-answer-peek" class="host-answer-peek hidden"></p>
+          </div>
+
+          <!-- Live Speech Transcript Strip -->
+          <div class="transcript-strip">
+            <span class="transcript-tag" data-i18n="transcriptLabel">Lo que se escucha</span>
+            <span id="live-transcript-text" class="transcript-text is-placeholder">
+              Di tu respuesta o «pasapalabra»...
+            </span>
+          </div>
+        </div>
+
+        <div class="console-replay-col">
+          <button type="button" id="btn-replay-clue" class="replay-btn">
+            <span class="replay-icon" aria-hidden="true">🔊</span>
+            <span data-i18n="replayAudioBtn">Repetir audio</span>
+            <kbd class="kbd-hint">R</kbd>
+          </button>
+        </div>
+      </section>
+
+      <!-- Discrete Adult / Host Override Control Bar -->
+      <nav class="host-controls" aria-label="Host override controls">
+        <span class="host-label" data-i18n="hostBarTitle">Control del presentador</span>
+        <div class="host-btn-group">
+          <button type="button" id="btn-override-correct" class="host-btn host-correct">
+            <span aria-hidden="true">✓</span>
+            <span data-i18n="overrideCorrect">Acierto</span>
+            <kbd>C</kbd>
+          </button>
+          <button type="button" id="btn-override-wrong" class="host-btn host-wrong">
+            <span aria-hidden="true">✕</span>
+            <span data-i18n="overrideWrong">Fallo</span>
+            <kbd>W</kbd>
+          </button>
+          <button type="button" id="btn-override-pass" class="host-btn host-pass">
+            <span aria-hidden="true">↻</span>
+            <span data-i18n="overridePasapalabra">Pasapalabra</span>
+            <kbd>P</kbd>
+          </button>
+          <button type="button" id="btn-override-undo" class="host-btn host-neutral" disabled>
+            <span aria-hidden="true">↶</span>
+            <span data-i18n="overrideUndo">Deshacer</span>
+            <kbd>Z</kbd>
+          </button>
+          <button type="button" id="btn-override-peek" class="host-btn host-neutral">
+            <span aria-hidden="true">👁</span>
+            <span id="peek-btn-label" data-i18n="overridePeek">Ver pista</span>
+            <kbd>V</kbd>
+          </button>
+        </div>
+      </nav>
+    </section>
+
+    <!-- ==================== SUMMARY SCREEN ==================== -->
+    <section id="screen-summary" class="screen screen-summary hidden" aria-labelledby="summary-winner-title">
+      <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+      <div class="summary-hero">
+        <span class="summary-badge" data-i18n="matchOverBadge">Fin de la partida</span>
+        <div class="trophy-icon" aria-hidden="true">🏆</div>
+        <h2 id="summary-winner-title" class="summary-winner-title">¡Gana Jugador 1!</h2>
+      </div>
+
+      <div id="summary-cards" class="summary-cards"></div>
+
+      <div class="summary-actions">
+        <button type="button" id="btn-rematch" class="primary-cta-btn">
+          <span class="cta-glow" aria-hidden="true"></span>
+          <span data-i18n="rematchBtn">¡Revancha!</span>
+        </button>
+        <button type="button" id="btn-summary-setup" class="secondary-cta-btn" data-i18n="newSetupBtn">
+          Cambiar jugadores
+        </button>
+        <button type="button" id="btn-toggle-review" class="secondary-cta-btn" data-i18n="reviewAnswersBtn">
+          Ver respuestas del rosco
+        </button>
+      </div>
+
+      <div id="summary-review-panel" class="summary-review-panel hidden"></div>
+    </section>
+  </main>
+
+  <!-- ==================== TURN TRANSITION BANNER OVERLAY ==================== -->
+  <div id="overlay-transition" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="transition-player-name">
+    <div id="transition-card" class="transition-card theme-0">
+      <span id="transition-kicker" class="transition-kicker" data-i18n="nextTurnLabel">Siguiente turno</span>
+      <h2 id="transition-player-name" class="transition-player-name">Jugador 1</h2>
+      <p id="transition-player-meta" class="transition-meta"></p>
+
+      <div class="transition-preview-row">
+        <div class="transition-pill">
+          <span data-i18n="turnLetterPreview">Letra actual:</span>
+          <strong id="transition-letter">A</strong>
+        </div>
+        <div class="transition-pill">
+          <span data-i18n="turnRemainingTime">Tiempo:</span>
+          <strong id="transition-time">150 s</strong>
+        </div>
+      </div>
+
+      <div class="transition-progress-bar">
+        <div id="transition-progress-fill" class="transition-progress-fill"></div>
+      </div>
+
+      <div class="transition-actions">
+        <button type="button" id="btn-transition-go" class="primary-small-btn" data-i18n="turnReadyBtn">
+          ¡Listo ahora!
+        </button>
+        <button type="button" id="btn-transition-undo" class="ghost-small-btn hidden" data-i18n="overrideUndo">
+          Deshacer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE OVERLAY ==================== -->
+  <div id="overlay-pause" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="pause-card">
+      <div class="pause-icon" aria-hidden="true">⏸</div>
+      <h2 id="pause-title" data-i18n="pausedTitle">Partida en pausa</h2>
+      <p data-i18n="pausedSubtitle">El reloj y el micrófono están detenidos.</p>
+      <div class="pause-actions">
+        <button type="button" id="btn-resume-match" class="primary-small-btn" data-i18n="continueMatchBtn">
+          Continuar partida
+        </button>
+        <button type="button" id="btn-pause-setup" class="ghost-small-btn" data-i18n="backToSetupBtn">
+          Volver a configuración
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts loaded in clean dependency order (works over GitHub Pages, localhost, and file://) -->
+  <script>
+    window.__roscoBootErrors = [];
+    window.addEventListener('error', function (ev) {
+      var msg = (ev && ev.message) || 'Error loading script';
+      window.__roscoBootErrors.push(msg);
+      var b = document.getElementById('startup-error-banner');
+      if (b) {
+        b.textContent = 'Error: ' + msg;
+        b.classList.remove('hidden');
+      }
+    }, true);
+  </script>
+  <script charset="UTF-8" src="js/i18n.js?v=5"></script>
+  <script charset="UTF-8" src="js/storage.js?v=5"></script>
+  <script charset="UTF-8" src="js/questions.js?v=5"></script>
+  <script charset="UTF-8" src="js/matcher.js?v=5"></script>
+  <script charset="UTF-8" src="js/audio.js?v=5"></script>
+  <script charset="UTF-8" src="js/speech.js?v=5"></script>
+  <script charset="UTF-8" src="js/camera.js?v=5"></script>
+  <script charset="UTF-8" src="js/wheel.js?v=5"></script>
+  <script charset="UTF-8" src="js/gameEngine.js?v=5"></script>
+  <script charset="UTF-8" src="js/app.js?v=5"></script>
+  <script>
+    setTimeout(function () {
+      if (!window.RoscoKids || !window.RoscoKids._appBooted) {
+        var b = document.getElementById('startup-error-banner');
+        if (b && b.classList.contains('hidden')) {
+          b.textContent = 'No se pudieron cargar los scripts de RoscoKids. Asegúrate de abrir la aplicación desde la carpeta del proyecto (con la carpeta js/) y recarga la página.';
+          b.classList.remove('hidden');
+        }
+      }
+    }, 300);
+  </script>
+</body>
+</html>

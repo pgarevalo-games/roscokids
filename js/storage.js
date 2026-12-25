@@ -1,0 +1,124 @@
+(function (global) {
+  'use strict';
+
+  const STORAGE_KEY = 'roscokids.config.v1';
+
+  const VALID_ADULT_LEVELS = ['easy', 'medium', 'hard'];
+
+  const DEFAULT_CONFIG = {
+    uiLang: 'es',
+    playerCount: 2,
+    players: [
+      { name: '', type: 'kid', age: 6, adultLevel: 'medium' },
+      { name: '', type: 'kid', age: 9, adultLevel: 'medium' }
+    ],
+    timePerPlayer: 150,
+    includeNye: true,
+    simplifyYounger: true,
+    voiceOnly: true,
+    cameraEnabled: true,
+    micEnabled: true,
+    soundEffects: true,
+    voiceURI: '',
+    speechRate: 0.95,
+    speechPitch: 1.05
+  };
+
+  function clampNumber(value, min, max, fallback) {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.min(max, Math.max(min, num));
+  }
+
+  function sanitizeConfig(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const rawPlayers = Array.isArray(src.players) ? src.players : [];
+    const p1 = rawPlayers[0] && typeof rawPlayers[0] === 'object' ? rawPlayers[0] : {};
+    const p2 = rawPlayers[1] && typeof rawPlayers[1] === 'object' ? rawPlayers[1] : {};
+
+    const sanitizePlayer = (rawP, defaultAge) => ({
+      name: typeof rawP.name === 'string' ? rawP.name.slice(0, 28) : '',
+      type: rawP.type === 'adult' ? 'adult' : 'kid',
+      age: Math.round(clampNumber(rawP.age, 4, 16, defaultAge)),
+      adultLevel: VALID_ADULT_LEVELS.includes(rawP.adultLevel) ? rawP.adultLevel : 'medium'
+    });
+
+    return {
+      uiLang: src.uiLang === 'en' ? 'en' : 'es',
+      playerCount: Number(src.playerCount) === 1 ? 1 : 2,
+      players: [
+        sanitizePlayer(p1, DEFAULT_CONFIG.players[0].age),
+        sanitizePlayer(p2, DEFAULT_CONFIG.players[1].age)
+      ],
+      timePerPlayer: Math.round(clampNumber(src.timePerPlayer, 45, 300, DEFAULT_CONFIG.timePerPlayer)),
+      includeNye: typeof src.includeNye === 'boolean' ? src.includeNye : DEFAULT_CONFIG.includeNye,
+      simplifyYounger:
+        typeof src.simplifyYounger === 'boolean'
+          ? src.simplifyYounger
+          : DEFAULT_CONFIG.simplifyYounger,
+      voiceOnly: typeof src.voiceOnly === 'boolean' ? src.voiceOnly : DEFAULT_CONFIG.voiceOnly,
+      cameraEnabled:
+        typeof src.cameraEnabled === 'boolean' ? src.cameraEnabled : DEFAULT_CONFIG.cameraEnabled,
+      micEnabled:
+        typeof src.micEnabled === 'boolean' ? src.micEnabled : DEFAULT_CONFIG.micEnabled,
+      soundEffects:
+        typeof src.soundEffects === 'boolean' ? src.soundEffects : DEFAULT_CONFIG.soundEffects,
+      voiceURI: typeof src.voiceURI === 'string' ? src.voiceURI : '',
+      speechRate: Number(clampNumber(src.speechRate, 0.7, 1.3, DEFAULT_CONFIG.speechRate).toFixed(2)),
+      speechPitch: Number(clampNumber(src.speechPitch, 0.7, 1.3, DEFAULT_CONFIG.speechPitch).toFixed(2))
+    };
+  }
+
+  function getSafeStorage(storageObj) {
+    if (storageObj) return storageObj;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return window.localStorage;
+      }
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        return localStorage;
+      }
+    } catch (_err) {
+      // Blocked by privacy settings, sandboxed iframe, or file:// origin
+    }
+    return null;
+  }
+
+  function loadConfig(storageObj) {
+    const store = getSafeStorage(storageObj);
+    if (!store) return sanitizeConfig(DEFAULT_CONFIG);
+    try {
+      const raw = store.getItem(STORAGE_KEY);
+      if (!raw) return sanitizeConfig(DEFAULT_CONFIG);
+      return sanitizeConfig(JSON.parse(raw));
+    } catch (_err) {
+      return sanitizeConfig(DEFAULT_CONFIG);
+    }
+  }
+
+  function saveConfig(config, storageObj) {
+    const clean = sanitizeConfig(config);
+    const store = getSafeStorage(storageObj);
+    if (!store) return clean;
+    try {
+      store.setItem(STORAGE_KEY, JSON.stringify(clean));
+    } catch (_err) {
+      // Ignore quota / privacy mode storage errors gracefully.
+    }
+    return clean;
+  }
+
+  const api = {
+    STORAGE_KEY,
+    DEFAULT_CONFIG,
+    sanitizeConfig,
+    loadConfig,
+    saveConfig
+  };
+
+  global.RoscoKids = global.RoscoKids || {};
+  global.RoscoKids.Storage = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
