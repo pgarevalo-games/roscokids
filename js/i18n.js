@@ -93,6 +93,8 @@
       testVoiceBtn: 'Probar voz',
       testVoiceSample: '¡Hola! Bienvenidos a RoscoKids. Empieza por la a: animal que hace miel.',
       startMatchBtn: '¡Empezar partida!',
+      preparingMediaBtn: 'Solicitando permisos...',
+      micDeniedBanner: 'Permiso de micrófono denegado. Puedes jugar usando los controles manuales o atajos de teclado.',
       setupSavedHint: 'La configuración se guarda automáticamente en este navegador.',
 
       // Header & Controls
@@ -247,6 +249,8 @@
       testVoiceBtn: 'Test voice',
       testVoiceSample: '¡Hola! Bienvenidos a RoscoKids. Empieza por la a: animal que hace miel.',
       startMatchBtn: 'Start Match',
+      preparingMediaBtn: 'Requesting permissions...',
+      micDeniedBanner: 'Microphone permission was denied. You can play using the manual controls or keyboard shortcuts.',
       setupSavedHint: 'Settings are automatically saved in this browser.',
 
       // Header & Controls

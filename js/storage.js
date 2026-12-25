@@ -133,7 +133,7 @@
         merged.push(id);
       }
     }
-    const trimmed = merged.length > 2000 ? merged.slice(merged.length - 2000) : merged;
+    const trimmed = merged.length > 5000 ? merged.slice(merged.length - 5000) : merged;
     const store = getSafeStorage(storageObj);
     if (store) {
       try {

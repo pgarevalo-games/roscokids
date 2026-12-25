@@ -16,6 +16,8 @@
   let isPeekingClue = false;
   let clueAutoReadDone = false; // prevents clock stalling on voluntary replays while keeping first read fair
   let isAdvancingStep = false; // prevents accidental double-grading during brief feedback beat
+  let isStartingMatch = false; // prevents duplicate starts while awaiting initial media permission prompt
+  let micPermissionDenied = false;
 
   let questionCycleId = 0; // guards async callbacks from stale letters
   let clockRafId = null;
@@ -420,10 +422,40 @@
 
   // ==================== Match Lifecycle ====================
   async function startNewMatch(usePreviousExclusion) {
+    if (isStartingMatch) return;
+    isStartingMatch = true;
+
     soundEngine.unlock();
     clearAsyncTimers();
     stopClockLoop();
     speech.stopAll();
+
+    const startBtnLabel = elBtnStartMatch ? elBtnStartMatch.querySelector('[data-i18n="startMatchBtn"]') : null;
+    if (elBtnStartMatch && screen === 'setup') {
+      elBtnStartMatch.disabled = true;
+      if (startBtnLabel) startBtnLabel.textContent = t().preparingMediaBtn;
+    }
+
+    // Request camera and microphone access up front BEFORE entering the arena and starting the clock
+    micPermissionDenied = false;
+    try {
+      const mediaResult = await camera.prepareMedia({
+        camera: config.cameraEnabled,
+        mic: config.micEnabled && speech.isAsrSupported
+      });
+      if (mediaResult && mediaResult.micStatus === 'denied') {
+        micPermissionDenied = true;
+        micState = 'denied';
+      }
+    } catch (_err) {
+      // Proceed gracefully into match even if media probing throws
+    } finally {
+      if (elBtnStartMatch) {
+        elBtnStartMatch.disabled = false;
+        if (startBtnLabel) startBtnLabel.textContent = t().startMatchBtn;
+      }
+      isStartingMatch = false;
+    }
 
     questionCycleId++;
     isPeekingClue = false;
@@ -482,18 +514,9 @@
       wheelViews[idx].build(player, strings);
     });
 
+    syncCameraToActiveWheel();
     renderGamePanels();
     renderActiveConsole();
-
-    // Start camera once for the match if enabled
-    if (config.cameraEnabled) {
-      camera.start().then(() => {
-        syncCameraToActiveWheel();
-        updateWheelViews();
-      });
-    } else {
-      camera.stop();
-    }
 
     startClockLoop();
     showTurnTransition({ isFirstTurn: true });
@@ -666,7 +689,7 @@
       updateAudioStatusUI();
 
       // Brief 260ms echo tail guard before activating mic
-      if (config.micEnabled && speech.isAsrSupported) {
+      if (config.micEnabled && speech.isAsrSupported && !micPermissionDenied) {
         echoResumeTimerId = setTimeout(() => {
           if (myCycle !== questionCycleId || screen !== 'game' || !matchState || matchState.phase !== 'playing') {
             return;
@@ -1243,6 +1266,8 @@
     }
     if (config.micEnabled && !speech.isAsrSupported) {
       notices.push(strings.micUnsupportedBanner);
+    } else if (config.micEnabled && micPermissionDenied) {
+      notices.push(strings.micDeniedBanner);
     }
     if (notices.length > 0) {
       elCapabilityBanner.textContent = notices.join(' · ');
