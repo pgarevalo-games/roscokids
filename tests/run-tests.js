@@ -659,6 +659,15 @@ test('Spoken Spanish clues pronounce letter names explicitly (e.g. hache, eñe, 
   assert.strictEqual(I18n.formatSpokenReveal('elefante'), 'Era elefante.');
 });
 
+test('Hub back button strings match MathJump in Spanish and English', () => {
+  const es = I18n.getStrings('es');
+  const en = I18n.getStrings('en');
+  assert.strictEqual(es.backHubBtn, '← Todos los juegos');
+  assert.strictEqual(en.backHubBtn, '← All Games');
+  assert.strictEqual(es.backHubAria, 'Volver al catálogo de pgarevalo-games');
+  assert.strictEqual(en.backHubAria, 'Back to pgarevalo-games hub');
+});
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) {
   process.exit(1);
