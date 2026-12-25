@@ -7,6 +7,7 @@
   let config = Storage.loadConfig();
   let matchState = null;
   let lastMatchQuestionIds = new Set();
+  let seenQuestionIds = new Set(Storage.loadSeenQuestionIds());
 
   let screen = 'setup'; // 'setup' | 'game' | 'summary'
   let isSpeakingClue = false;
@@ -431,9 +432,36 @@
     isAdvancingStep = false;
     reviewOpen = false;
 
-    const excludeSet = usePreviousExclusion ? lastMatchQuestionIds : new Set();
+    const excludeSet = new Set(seenQuestionIds);
+    if (usePreviousExclusion) {
+      lastMatchQuestionIds.forEach((id) => excludeSet.add(id));
+    }
     matchState = Engine.createMatch(config, excludeSet);
     lastMatchQuestionIds = new Set(matchState.matchQuestionIds);
+
+    // Track seen questions in localStorage; once every question in a bracket has been played,
+    // clear older history for that bracket while preserving the just-dealt match as seen
+    let updatedSeen = Storage.recordSeenQuestionIds(matchState.matchQuestionIds);
+    seenQuestionIds = new Set(updatedSeen);
+
+    matchState.players.forEach((player) => {
+      const bracketPool = Questions.QUESTION_BANK[player.bracket] || {};
+      const totalInBracket = Object.keys(bracketPool).reduce(
+        (acc, l) => acc + (Array.isArray(bracketPool[l]) ? bracketPool[l].length : 0),
+        0
+      );
+      const prefix = player.bracket + ':';
+      let seenInBracket = 0;
+      seenQuestionIds.forEach((id) => {
+        if (id.startsWith(prefix)) seenInBracket++;
+      });
+      if (totalInBracket > 0 && seenInBracket >= totalInBracket) {
+        Storage.clearSeenQuestionIdsForBracket(player.bracket);
+        const keepCurrent = Array.from(matchState.matchQuestionIds).filter((id) => id.startsWith(prefix));
+        updatedSeen = Storage.recordSeenQuestionIds(keepCurrent);
+        seenQuestionIds = new Set(updatedSeen);
+      }
+    });
 
     // If TTS is unsupported, automatically turn off voice-only veil so clues remain playable
     if (!speech.isTtsSupported && config.voiceOnly) {
@@ -724,32 +752,38 @@
       showFeedbackToast(
         '✕ ' + strings.feedbackWrong + ' ' + strings.feedbackWas + ' ' + capitalize(res.revealedAnswer),
         'wrong',
-        2100
+        2800
       );
     } else {
-      ringFlashState = 'passed';
+      ringFlashState = '';
       soundEngine.playPass();
       showFeedbackToast(
         res.isLastLetterPass ? '↻ ' + strings.feedbackLastLetter : '↻ ' + strings.feedbackPass,
         'pass',
-        1300
+        1200
       );
     }
 
     renderGamePanels();
-    renderActiveConsole();
+    // On wrong answer, keep the missed letter & revealed answer clearly visible before advancing
+    if (outcome === 'wrong') {
+      elHostAnswerPeek.textContent = strings.feedbackWas + ' ' + capitalize(res.revealedAnswer);
+      elHostAnswerPeek.classList.remove('hidden');
+    } else {
+      renderActiveConsole();
+    }
 
     if (res.matchEnded) {
       pendingStepTimerId = setTimeout(() => {
         if (myCycle !== questionCycleId) return;
         finishMatch();
-      }, 1150);
+      }, outcome === 'wrong' ? 2500 : 1150);
       return;
     }
 
     if (res.switchTurn) {
-      // Slightly longer beat on wrong answer so kids see the revealed correct word
-      const delay = outcome === 'wrong' ? 1450 : 900;
+      // Keep at least 2.5s on wrong answer so the player can clearly see the correct answer
+      const delay = outcome === 'wrong' ? 2500 : 900;
       pendingStepTimerId = setTimeout(() => {
         if (myCycle !== questionCycleId) return;
         showTurnTransition({ isFirstTurn: false });
@@ -757,8 +791,8 @@
       return;
     }
 
-    // Same player continues (correct answer, or opponent already finished)
-    const nextDelay = outcome === 'wrong' ? 1450 : 720;
+    // Same player continues (correct answer, solo mode, or opponent already finished)
+    const nextDelay = outcome === 'wrong' ? 2500 : 720;
     pendingStepTimerId = setTimeout(() => {
       if (myCycle !== questionCycleId || screen !== 'game' || !matchState || matchState.phase !== 'playing') {
         return;
@@ -805,8 +839,9 @@
       lastFrameTs = now;
 
       if (screen === 'game' && matchState && matchState.phase === 'playing') {
-        // Keep the initial clue reading and brief feedback animation fair; tick while answering
-        const shouldTick = !isAdvancingStep && (clueAutoReadDone || !speech.isTtsSupported);
+        // Clock starts ticking immediately when the question begins being asked;
+        // pauses only during brief feedback/reveal animations, turn banners, and pause modal
+        const shouldTick = !isAdvancingStep;
         if (shouldTick) {
           const tick = Engine.tickClock(matchState, dt);
           updateTimersOnly();

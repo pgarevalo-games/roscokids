@@ -182,7 +182,7 @@
         const prev = prevStatuses[idx];
 
         node.className = 'rosco-letter is-' + entry.status + (isCurrent ? ' is-active' : '');
-        if (prev !== entry.status && (entry.status === 'correct' || entry.status === 'wrong' || entry.status === 'passed')) {
+        if (prev !== entry.status && (entry.status === 'correct' || entry.status === 'wrong')) {
           node.classList.add('just-changed');
           setTimeout(() => node.classList.remove('just-changed'), 480);
         }

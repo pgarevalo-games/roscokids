@@ -24,18 +24,21 @@ function test(name, fn) {
 
 console.log('\n1. Question Bank Integrity Tests');
 
-test('All 7 brackets (4 kid age brackets + 3 adult difficulty levels) cover all 27 Spanish letters with >= 2 questions each', () => {
+test('All 7 brackets (4 kid age brackets + 3 adult difficulty levels) cover all 27 Spanish letters with >= 5 questions each', () => {
   const brackets = ['4-6', '7-9', '10-12', '13+', 'adult-easy', 'adult-medium', 'adult-hard'];
   assert.strictEqual(Questions.ALPHABET_FULL.length, 27);
   assert.strictEqual(Questions.ALPHABET_NO_NYE.length, 26);
 
+  let totalQuestions = 0;
   for (const bracket of brackets) {
     assert.ok(Questions.QUESTION_BANK[bracket], 'Missing bracket ' + bracket);
     for (const letter of Questions.ALPHABET_FULL) {
       const list = Questions.QUESTION_BANK[bracket][letter];
-      assert.ok(Array.isArray(list) && list.length >= 2, `Bracket ${bracket} letter ${letter} must have >= 2 questions`);
+      assert.ok(Array.isArray(list) && list.length >= 5, `Bracket ${bracket} letter ${letter} must have >= 5 questions (got ${list ? list.length : 0})`);
+      totalQuestions += list.length;
     }
   }
+  assert.ok(totalQuestions >= 945, `Expected >= 945 total questions, got ${totalQuestions}`);
 });
 
 test('Every question strictly satisfies its letter rule (starts/contains), preserves Ñ, and does not leak its answer in the clue', () => {
@@ -473,6 +476,45 @@ test('Storage handles SecurityError when localStorage getter throws', () => {
   assert.strictEqual(loaded.players[0].age, 6);
   const saved = Storage.saveConfig(loaded, brokenStorage);
   assert.strictEqual(saved.players[1].age, 9);
+});
+
+test('A 12-year-old can play 5 consecutive solo matches with zero repeated questions', () => {
+  const seen = new Set();
+  for (let game = 0; game < 5; game++) {
+    const match = Engine.createMatch(
+      {
+        uiLang: 'es',
+        playerCount: 1,
+        players: [{ name: 'Alex', type: 'kid', age: 12 }],
+        timePerPlayer: 150,
+        includeNye: true,
+        simplifyYounger: true
+      },
+      seen
+    );
+    assert.strictEqual(match.players[0].wheel.length, 27);
+    for (const entry of match.players[0].wheel) {
+      assert.strictEqual(entry.question.bracket, '10-12');
+      assert.ok(!seen.has(entry.question.id), `Repeated question ${entry.question.id} in game ${game + 1}`);
+      seen.add(entry.question.id);
+    }
+  }
+  assert.strictEqual(seen.size, 135);
+});
+
+test('Storage records, loads, and clears seen question history cleanly', () => {
+  const mem = {};
+  const mockStorage = {
+    getItem: (k) => (k in mem ? mem[k] : null),
+    setItem: (k, v) => {
+      mem[k] = String(v);
+    }
+  };
+  Storage.recordSeenQuestionIds(['10-12:A:0', '10-12:B:1', '7-9:A:0'], mockStorage);
+  assert.deepStrictEqual(Storage.loadSeenQuestionIds(mockStorage), ['10-12:A:0', '10-12:B:1', '7-9:A:0']);
+
+  Storage.clearSeenQuestionIdsForBracket('10-12', mockStorage);
+  assert.deepStrictEqual(Storage.loadSeenQuestionIds(mockStorage), ['7-9:A:0']);
 });
 
 test('Spoken Spanish clues pronounce letter names explicitly (e.g. hache, eñe, i griega)', () => {
