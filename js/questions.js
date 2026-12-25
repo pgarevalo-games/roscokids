@@ -2738,17 +2738,38 @@
     }
   };
 
-  // Assign deterministic IDs to every question for cross-player deduplication and rematch freshness
-  Object.keys(QUESTION_BANK).forEach((bracket) => {
-    const lettersObj = QUESTION_BANK[bracket];
-    Object.keys(lettersObj).forEach((letter) => {
-      lettersObj[letter].forEach((item, idx) => {
-        item.letter = letter;
-        item.bracket = bracket;
-        item.id = bracket + ':' + letter + ':' + idx;
+  function assignQuestionIds() {
+    Object.keys(QUESTION_BANK).forEach((bracket) => {
+      const lettersObj = QUESTION_BANK[bracket];
+      Object.keys(lettersObj).forEach((letter) => {
+        lettersObj[letter].forEach((item, idx) => {
+          item.letter = letter;
+          item.bracket = bracket;
+          item.id = bracket + ':' + letter + ':' + idx;
+        });
       });
     });
-  });
+  }
+
+  assignQuestionIds();
+
+  function addQuestions(extraBank) {
+    if (!extraBank || typeof extraBank !== 'object') return;
+    Object.keys(extraBank).forEach((bracket) => {
+      if (!QUESTION_BANK[bracket]) QUESTION_BANK[bracket] = {};
+      const lettersObj = extraBank[bracket];
+      Object.keys(lettersObj).forEach((letter) => {
+        if (!Array.isArray(QUESTION_BANK[bracket][letter])) {
+          QUESTION_BANK[bracket][letter] = [];
+        }
+        const items = Array.isArray(lettersObj[letter]) ? lettersObj[letter] : [];
+        items.forEach((item) => {
+          QUESTION_BANK[bracket][letter].push(item);
+        });
+      });
+    });
+    assignQuestionIds();
+  }
 
   function pickRandom(items, rng) {
     const randomFn = typeof rng === 'function' ? rng : Math.random;
@@ -2796,6 +2817,7 @@
     SIMPLIFY_MAX_AGE,
     ADULT_LEVELS,
     QUESTION_BANK,
+    addQuestions,
     getAgeBracket,
     getQuestionBracket,
     getWheelLetters,
@@ -2806,5 +2828,13 @@
   global.RoscoKids.Questions = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
+    try {
+      const extraBank = require('./questions-extra.js');
+      if (extraBank && typeof extraBank === 'object') {
+        addQuestions(extraBank);
+      }
+    } catch (_err) {
+      // Optional extra bank not present
+    }
   }
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -952,8 +952,8 @@ input[type="range"] {
 }
 
 .rosco-letter.is-passed {
-  background: linear-gradient(160deg, var(--letter-passed-top), var(--letter-passed-bot));
-  border-color: #fed7aa;
+  background: linear-gradient(160deg, var(--letter-pending-top), var(--letter-pending-bot));
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
 .rosco-letter.is-active {
@@ -1024,8 +1024,8 @@ input[type="range"] {
 }
 
 .rosco-hub[data-ring-state="passed"] {
-  background: linear-gradient(135deg, #fb923c, #ea580c);
-  box-shadow: 0 0 42px rgba(249, 115, 22, 0.85);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.7), rgba(30, 58, 138, 0.8));
+  box-shadow: 0 0 26px rgba(14, 165, 233, 0.28);
 }
 
 .rosco-hub[data-ring-state="paused"] {
@@ -1342,7 +1342,7 @@ input[type="range"] {
 
 .feedback-toast.toast-correct { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; border: 1px solid #34d399; }
 .feedback-toast.toast-wrong { background: rgba(239, 68, 68, 0.25); color: #fca5a5; border: 1px solid #f87171; }
-.feedback-toast.toast-pass { background: rgba(249, 115, 22, 0.25); color: #fdba74; border: 1px solid #fb923c; }
+.feedback-toast.toast-pass { background: rgba(56, 189, 248, 0.22); color: #bae6fd; border: 1px solid #38bdf8; }
 .feedback-toast.toast-info { background: rgba(56, 189, 248, 0.22); color: #bae6fd; border: 1px solid #38bdf8; }
 
 @keyframes popToast {
@@ -1842,7 +1842,7 @@ kbd {
 
 .mini-dot.is-correct { background: #10b981; }
 .mini-dot.is-wrong { background: #ef4444; }
-.mini-dot.is-passed { background: #f97316; }
+.mini-dot.is-passed { background: #334155; color: #cbd5e1; }
 .mini-dot.is-pending { background: #334155; color: #cbd5e1; }
 
 .summary-stats-grid {

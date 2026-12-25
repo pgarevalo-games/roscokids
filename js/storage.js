@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'roscokids.config.v1';
+  const SEEN_HISTORY_KEY = 'roscokids.seen.v1';
 
   const VALID_ADULT_LEVELS = ['easy', 'medium', 'hard'];
 
@@ -108,12 +109,66 @@
     return clean;
   }
 
+  function loadSeenQuestionIds(storageObj) {
+    const store = getSafeStorage(storageObj);
+    if (!store) return [];
+    try {
+      const raw = store.getItem(SEEN_HISTORY_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string') : [];
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  function recordSeenQuestionIds(newIds, storageObj) {
+    const existing = loadSeenQuestionIds(storageObj);
+    const merged = existing.slice();
+    const seenSet = new Set(existing);
+    const list = newIds instanceof Set ? Array.from(newIds) : Array.isArray(newIds) ? newIds : [];
+    for (const id of list) {
+      if (typeof id === 'string' && !seenSet.has(id)) {
+        seenSet.add(id);
+        merged.push(id);
+      }
+    }
+    const trimmed = merged.length > 2000 ? merged.slice(merged.length - 2000) : merged;
+    const store = getSafeStorage(storageObj);
+    if (store) {
+      try {
+        store.setItem(SEEN_HISTORY_KEY, JSON.stringify(trimmed));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+    return trimmed;
+  }
+
+  function clearSeenQuestionIdsForBracket(bracket, storageObj) {
+    const prefix = bracket + ':';
+    const remaining = loadSeenQuestionIds(storageObj).filter((id) => !id.startsWith(prefix));
+    const store = getSafeStorage(storageObj);
+    if (store) {
+      try {
+        store.setItem(SEEN_HISTORY_KEY, JSON.stringify(remaining));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+    return remaining;
+  }
+
   const api = {
     STORAGE_KEY,
+    SEEN_HISTORY_KEY,
     DEFAULT_CONFIG,
     sanitizeConfig,
     loadConfig,
-    saveConfig
+    saveConfig,
+    loadSeenQuestionIds,
+    recordSeenQuestionIds,
+    clearSeenQuestionIdsForBracket
   };
 
   global.RoscoKids = global.RoscoKids || {};
