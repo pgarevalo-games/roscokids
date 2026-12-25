@@ -3,6 +3,8 @@
 
   const STORAGE_KEY = 'roscokids.config.v1';
   const SEEN_HISTORY_KEY = 'roscokids.seen.v1';
+  const RECORDS_KEY = 'roscokids.records.v1';
+  const SHARED_LANG_KEY = 'pgarevalo_games_lang';
 
   const VALID_ADULT_LEVELS = ['easy', 'medium', 'hard'];
 
@@ -14,6 +16,8 @@
       { name: '', type: 'kid', age: 9, adultLevel: 'medium' }
     ],
     timePerPlayer: 240,
+    perPlayerTimeEnabled: false,
+    playerTimes: [240, 240],
     includeNye: true,
     simplifyYounger: true,
     voiceOnly: true,
@@ -44,11 +48,18 @@
       adultLevel: VALID_ADULT_LEVELS.includes(rawP.adultLevel) ? rawP.adultLevel : 'medium'
     });
 
-    const rawTime = Number(src.timePerPlayer);
-    const sanitizedTime =
-      rawTime === 0
-        ? 0
-        : Math.round(clampNumber(src.timePerPlayer, 150, 360, DEFAULT_CONFIG.timePerPlayer));
+    const sanitizeTimeValue = (val, fallback) => {
+      const n = Number(val);
+      if (n === 0) return 0;
+      return Math.round(clampNumber(val, 150, 360, fallback));
+    };
+
+    const sanitizedTime = sanitizeTimeValue(src.timePerPlayer, DEFAULT_CONFIG.timePerPlayer);
+    const rawPlayerTimes = Array.isArray(src.playerTimes) ? src.playerTimes : [];
+    const sanitizedPlayerTimes = [
+      sanitizeTimeValue(rawPlayerTimes[0], sanitizedTime),
+      sanitizeTimeValue(rawPlayerTimes[1], sanitizedTime)
+    ];
 
     return {
       uiLang: src.uiLang === 'en' ? 'en' : 'es',
@@ -58,6 +69,8 @@
         sanitizePlayer(p2, DEFAULT_CONFIG.players[1].age)
       ],
       timePerPlayer: sanitizedTime,
+      perPlayerTimeEnabled: Boolean(src.perPlayerTimeEnabled),
+      playerTimes: sanitizedPlayerTimes,
       includeNye: typeof src.includeNye === 'boolean' ? src.includeNye : DEFAULT_CONFIG.includeNye,
       simplifyYounger:
         typeof src.simplifyYounger === 'boolean'
@@ -91,15 +104,42 @@
     return null;
   }
 
+  function detectSharedLang(store) {
+    try {
+      if (typeof window !== 'undefined' && window.location && window.location.search) {
+        const param = new URLSearchParams(window.location.search).get('lang');
+        if (param === 'es' || param === 'en') {
+          if (store) {
+            try {
+              store.setItem(SHARED_LANG_KEY, param);
+            } catch (_e) {}
+          }
+          return param;
+        }
+      }
+    } catch (_err) {}
+    if (store) {
+      try {
+        const shared = store.getItem(SHARED_LANG_KEY);
+        if (shared === 'es' || shared === 'en') return shared;
+      } catch (_err) {}
+    }
+    return null;
+  }
+
   function loadConfig(storageObj) {
     const store = getSafeStorage(storageObj);
-    if (!store) return sanitizeConfig(DEFAULT_CONFIG);
+    const sharedLang = detectSharedLang(store);
+    if (!store) {
+      return sanitizeConfig(sharedLang ? { uiLang: sharedLang } : DEFAULT_CONFIG);
+    }
     try {
       const raw = store.getItem(STORAGE_KEY);
-      if (!raw) return sanitizeConfig(DEFAULT_CONFIG);
-      return sanitizeConfig(JSON.parse(raw));
+      const parsed = raw ? JSON.parse(raw) : {};
+      if (sharedLang) parsed.uiLang = sharedLang;
+      return sanitizeConfig(parsed);
     } catch (_err) {
-      return sanitizeConfig(DEFAULT_CONFIG);
+      return sanitizeConfig(sharedLang ? { uiLang: sharedLang } : DEFAULT_CONFIG);
     }
   }
 
@@ -109,6 +149,7 @@
     if (!store) return clean;
     try {
       store.setItem(STORAGE_KEY, JSON.stringify(clean));
+      store.setItem(SHARED_LANG_KEY, clean.uiLang);
     } catch (_err) {
       // Ignore quota / privacy mode storage errors gracefully.
     }
@@ -165,16 +206,74 @@
     return remaining;
   }
 
+  function loadRecords(storageObj) {
+    const store = getSafeStorage(storageObj);
+    if (!store) return {};
+    try {
+      const raw = store.getItem(RECORDS_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (_err) {
+      return {};
+    }
+  }
+
+  function isBetterRecord(candidate, existing) {
+    if (!existing) return true;
+    const candRatio = candidate.correct / Math.max(1, candidate.total);
+    const prevRatio = existing.correct / Math.max(1, existing.total);
+    if (candRatio > prevRatio + 1e-9) return true;
+    if (candRatio < prevRatio - 1e-9) return false;
+    if (candidate.correct !== existing.correct) return candidate.correct > existing.correct;
+    if (candidate.wrong !== existing.wrong) return candidate.wrong < existing.wrong;
+    const candTime = typeof candidate.remainingTime === 'number' ? candidate.remainingTime : -1;
+    const prevTime = typeof existing.remainingTime === 'number' ? existing.remainingTime : -1;
+    return candTime > prevTime;
+  }
+
+  function checkAndSaveRecord(player, stats, storageObj) {
+    const records = loadRecords(storageObj);
+    const bracket = player && player.bracket ? player.bracket : 'unknown';
+    const existing = records[bracket] || null;
+    const candidate = {
+      playerName: player.name,
+      correct: stats.correct,
+      total: stats.total,
+      completionPct: stats.completionPct,
+      wrong: stats.wrong,
+      remainingTime: player.remainingTime === null ? null : Math.ceil(player.remainingTime),
+      date: new Date().toISOString().slice(0, 10)
+    };
+
+    if (stats.correct > 0 && isBetterRecord(candidate, existing)) {
+      records[bracket] = candidate;
+      const store = getSafeStorage(storageObj);
+      if (store) {
+        try {
+          store.setItem(RECORDS_KEY, JSON.stringify(records));
+        } catch (_err) {}
+      }
+      return { isNewRecord: true, record: candidate, previousBest: existing };
+    }
+
+    return { isNewRecord: false, record: existing || candidate, previousBest: existing };
+  }
+
   const api = {
     STORAGE_KEY,
     SEEN_HISTORY_KEY,
+    RECORDS_KEY,
+    SHARED_LANG_KEY,
     DEFAULT_CONFIG,
     sanitizeConfig,
     loadConfig,
     saveConfig,
     loadSeenQuestionIds,
     recordSeenQuestionIds,
-    clearSeenQuestionIdsForBracket
+    clearSeenQuestionIdsForBracket,
+    loadRecords,
+    checkAndSaveRecord
   };
 
   global.RoscoKids = global.RoscoKids || {};

@@ -239,6 +239,21 @@ test('Pass phrase detection recognizes natural Spanish pass phrases and avoids f
   assert.strictEqual(Matcher.evaluateAnswer('saltar', customQ, { age: 7 }).outcome, 'correct');
 });
 
+test('Voice replay phrase detection recognizes natural Spanish replay requests', () => {
+  assert.strictEqual(Matcher.isReplayPhrase('repetir'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('repite'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('pues repíteme'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('repetir pista'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('otra vez'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('no he oído'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('puedes repetir'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('elefante'), false);
+
+  const q = { letter: 'E', matchType: 'starts', answer: 'elefante', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('otra vez', q, { age: 6 }).outcome, 'replay');
+  assert.strictEqual(Matcher.evaluateAnswer('repetir', q, { age: 6 }).outcome, 'replay');
+});
+
 test('Matcher handles articles, filler phrases, plurals, aliases, and kid pronunciation safely', () => {
   const qElefante = { letter: 'E', matchType: 'starts', answer: 'elefante', aliases: ['elefantito'] };
   assert.strictEqual(Matcher.evaluateAnswer('el elefante', qElefante, { age: 5 }).outcome, 'correct');
@@ -502,6 +517,81 @@ test('Unlimited time mode (timePerPlayer: 0) never expires and computes summary 
   assert.strictEqual(verdict.completedRosco, true);
 });
 
+test('Per-player time handicap supports independent clocks (including mixed unlimited + timed) and tracks rounds', () => {
+  const m = Engine.createMatch({
+    uiLang: 'es',
+    playerCount: 2,
+    players: [
+      { name: 'Peque', type: 'kid', age: 5 },
+      { name: 'Adulto', type: 'adult', adultLevel: 'hard' }
+    ],
+    timePerPlayer: 240,
+    perPlayerTimeEnabled: true,
+    playerTimes: [0, 180],
+    includeNye: true,
+    simplifyYounger: true
+  });
+
+  assert.strictEqual(m.unlimitedTime, false);
+  assert.strictEqual(m.players[0].remainingTime, null);
+  assert.strictEqual(m.players[1].remainingTime, 180);
+  assert.strictEqual(m.players[0].round, 1);
+
+  // Peque passes all letters to wrap around into Round 2
+  m.phase = 'playing';
+  m.players[0].wheel.forEach((e, i) => {
+    if (i > 0 && i < m.players[0].wheel.length - 1) e.status = 'correct';
+  });
+  m.players[0].currentIndex = m.players[0].wheel.length - 1;
+  Engine.submitOutcome(m, 'correct', 'ok');
+  // Wrapped back to index 0 -> round increments to 2!
+  assert.strictEqual(m.players[0].currentIndex, 0);
+  assert.strictEqual(m.players[0].round, 2);
+
+  // Undo restores round back to 1
+  Engine.undoLastAction(m);
+  assert.strictEqual(m.players[0].round, 1);
+
+  // Tick Peque (unlimited -> stays null) vs Adulto (timed -> ticks down)
+  Engine.tickClock(m, 10);
+  assert.strictEqual(m.players[0].remainingTime, null);
+  m.activePlayerIndex = 1;
+  Engine.tickClock(m, 10);
+  assert.strictEqual(m.players[1].remainingTime, 170);
+});
+
+test('Storage syncs shared hub language key (pgarevalo_games_lang) and tracks bracket personal best records', () => {
+  const mem = { pgarevalo_games_lang: 'en' };
+  const mockStorage = {
+    getItem: (k) => (k in mem ? mem[k] : null),
+    setItem: (k, v) => {
+      mem[k] = String(v);
+    }
+  };
+
+  // Reads shared hub language on boot
+  const loaded = Storage.loadConfig(mockStorage);
+  assert.strictEqual(loaded.uiLang, 'en');
+
+  // Saving ES updates shared hub key too
+  loaded.uiLang = 'es';
+  Storage.saveConfig(loaded, mockStorage);
+  assert.strictEqual(mem.pgarevalo_games_lang, 'es');
+
+  // Personal best records per bracket
+  const p = { name: 'Lucía', bracket: '10-12', remainingTime: 42 };
+  const r1 = Storage.checkAndSaveRecord(p, { correct: 18, total: 27, completionPct: 67, wrong: 2 }, mockStorage);
+  assert.strictEqual(r1.isNewRecord, true);
+
+  const r2 = Storage.checkAndSaveRecord(p, { correct: 15, total: 27, completionPct: 56, wrong: 3 }, mockStorage);
+  assert.strictEqual(r2.isNewRecord, false);
+  assert.strictEqual(r2.record.correct, 18);
+
+  const r3 = Storage.checkAndSaveRecord({ name: 'Mateo', bracket: '10-12', remainingTime: 50 }, { correct: 22, total: 27, completionPct: 81, wrong: 1 }, mockStorage);
+  assert.strictEqual(r3.isNewRecord, true);
+  assert.strictEqual(r3.record.playerName, 'Mateo');
+});
+
 test('Storage handles SecurityError when localStorage getter throws', () => {
   const brokenStorage = {
     getItem() {
@@ -565,6 +655,8 @@ test('Spoken Spanish clues pronounce letter names explicitly (e.g. hache, eñe, 
 
   const s3 = I18n.formatSpokenClue({ letter: 'Y', matchType: 'starts', clue: 'Postre cremoso.' });
   assert.strictEqual(s3, 'Empieza por la i griega. Postre cremoso.');
+
+  assert.strictEqual(I18n.formatSpokenReveal('elefante'), 'Era elefante.');
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);

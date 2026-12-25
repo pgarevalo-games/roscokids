@@ -195,6 +195,21 @@ body {
   border-color: var(--p0-accent);
 }
 
+.arcade-back-link {
+  text-decoration: none;
+}
+
+.per-player-time-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 13, 32, 0.68);
+  border: 1px solid var(--border-subtle);
+}
+
 .lang-pill {
   opacity: 0.55;
   font-weight: 800;
@@ -859,6 +874,23 @@ input[type="range"] {
   border-radius: var(--radius-pill);
 }
 
+.panel-round-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.22);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  letter-spacing: 0.02em;
+}
+
+.panel-round-tag.is-second-round {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
 /* Digital Studio Clock */
 .clock-pill {
   display: inline-flex;
@@ -1454,6 +1486,43 @@ input[type="range"] {
   color: #7dd3fc;
 }
 
+.typed-answer-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.typed-answer-input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 14px !important;
+  font-size: 0.96rem !important;
+}
+
+.typed-submit-btn {
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #34d399;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(5, 150, 105, 0.55));
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.typed-submit-btn:hover {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.52), rgba(5, 150, 105, 0.72));
+  transform: translateY(-1px);
+}
+
+.host-btn.is-active-host {
+  border-color: var(--p0-accent);
+  background: rgba(14, 165, 233, 0.28);
+  color: #e0f2fe;
+}
+
 /* Prominent Replay Audio & Interrupt-to-Answer Buttons */
 .console-replay-col {
   display: flex;
@@ -1864,6 +1933,40 @@ kbd {
   color: #111827;
   font-size: 0.78rem;
   font-weight: 900;
+}
+
+.summary-badges-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.record-badge {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #10b981, #06b6d4);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.summary-record-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.summary-record-foot strong {
+  color: #fde68a;
 }
 
 .mini-dots-row {
