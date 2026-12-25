@@ -139,6 +139,14 @@
   const elBtnToggleReview = $('btn-toggle-review');
 
   // ==================== Controllers ====================
+  let lastVoiceIssueKey = '';
+
+  function trackEvent(name, params) {
+    if (typeof global.pgTrack === 'function') {
+      global.pgTrack(name, Object.assign({ game: 'roscokids', lang: config.uiLang }, params));
+    }
+  }
+
   const soundEngine = Audio.createSoundEngine();
   soundEngine.setEnabled(config.soundEffects);
 
@@ -149,8 +157,19 @@
       updateAudioStatusUI();
       updateWheelViews();
     },
-    onMicState: (state) => {
+    onMicState: (state, detail) => {
       micState = state;
+      if (state === 'denied' || state === 'error' || state === 'unsupported') {
+        const key = state + ':' + (detail || '');
+        if (key !== lastVoiceIssueKey) {
+          lastVoiceIssueKey = key;
+          trackEvent('voice_issue', {
+            issue: state,
+            code: detail || 'none',
+            screen
+          });
+        }
+      }
       updateAudioStatusUI();
       updateWheelViews();
     },
@@ -539,6 +558,7 @@
 
     // Request camera and microphone access up front BEFORE entering the arena and starting the clock
     micPermissionDenied = false;
+    lastVoiceIssueKey = '';
     try {
       const mediaResult = await camera.prepareMedia({
         camera: config.cameraEnabled,
@@ -622,6 +642,19 @@
 
     startClockLoop();
     showTurnTransition({ isFirstTurn: true });
+
+    trackEvent('game_start', {
+      players: matchState.players.length,
+      bracket_p1: matchState.players[0] ? matchState.players[0].bracket : undefined,
+      bracket_p2: matchState.players[1] ? matchState.players[1].bracket : undefined,
+      voice_only: Boolean(config.voiceOnly),
+      camera_enabled: Boolean(config.cameraEnabled),
+      mic_enabled: Boolean(config.micEnabled),
+      asr_supported: Boolean(speech.isAsrSupported),
+      tts_supported: Boolean(speech.isTtsSupported),
+      mic_denied: Boolean(micPermissionDenied),
+      rematch: Boolean(usePreviousExclusion)
+    });
   }
 
   function syncCameraToActiveWheel() {
@@ -1129,6 +1162,22 @@
     soundEngine.playVictory();
     renderSummaryScreen();
     launchConfetti();
+
+    if (matchState) {
+      const verdict = Engine.determineWinner(matchState);
+      const p0Stats = verdict.players[0] ? verdict.players[0].stats : null;
+      trackEvent('game_complete', {
+        players: matchState.players.length,
+        bracket_p1: matchState.players[0] ? matchState.players[0].bracket : undefined,
+        correct_p1: p0Stats ? p0Stats.correct : 0,
+        wrong_p1: p0Stats ? p0Stats.wrong : 0,
+        completion_pct_p1: p0Stats ? p0Stats.completionPct : 0,
+        completed_rosco: Boolean(verdict.completedRosco),
+        is_tie: Boolean(verdict.isTie),
+        mic_denied: Boolean(micPermissionDenied),
+        used_keyboard: Boolean(keyboardInputForced)
+      });
+    }
   }
 
   function renderSummaryScreen() {
@@ -1532,6 +1581,7 @@
       config.uiLang = config.uiLang === 'es' ? 'en' : 'es';
       persistConfig();
       applyTranslations();
+      trackEvent('language_change', { lang: config.uiLang });
     });
 
     // Player count selector (1 Player / 2 Players)
@@ -1714,6 +1764,10 @@
       elToggleVoiceOnly.checked = config.voiceOnly;
       if (!config.voiceOnly) isPeekingClue = false;
       persistConfig();
+      trackEvent('rosco_input_mode', {
+        control: 'voice_only',
+        enabled: Boolean(config.voiceOnly)
+      });
     });
 
     elBtnPause.addEventListener('click', () => {
@@ -1759,6 +1813,10 @@
       elBtnToggleKeyboard.addEventListener('click', () => {
         keyboardInputForced = !keyboardInputForced;
         updateTypedAnswerVisibility();
+        trackEvent('rosco_input_mode', {
+          control: 'keyboard_fallback',
+          enabled: Boolean(keyboardInputForced)
+        });
         if (keyboardInputForced && elInputTypedAnswer) {
           elInputTypedAnswer.focus();
         }

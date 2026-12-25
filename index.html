@@ -6,6 +6,7 @@
   <title>RoscoKids — Juego del Rosco por voz para 1 o 2 jugadores</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="css/styles.css?v=12" />
+  <script defer src="/assets/analytics.js" data-optional="analytics"></script>
 </head>
 <body>
   <div class="studio-backdrop" aria-hidden="true"></div>
@@ -612,6 +613,17 @@
   <script>
     window.__roscoBootErrors = [];
     window.addEventListener('error', function (ev) {
+      var target = ev && ev.target;
+      if (target && target.tagName === 'SCRIPT') {
+        var src = String(target.getAttribute('src') || '');
+        if (
+          (target.dataset && target.dataset.optional === 'analytics') ||
+          src.indexOf('/assets/analytics.js') !== -1 ||
+          src.indexOf('googletagmanager.com') !== -1
+        ) {
+          return;
+        }
+      }
       var msg = (ev && ev.message) || 'Error loading script';
       window.__roscoBootErrors.push(msg);
       var b = document.getElementById('startup-error-banner');
@@ -638,7 +650,7 @@
   <script charset="UTF-8" src="js/camera.js?v=12"></script>
   <script charset="UTF-8" src="js/wheel.js?v=12"></script>
   <script charset="UTF-8" src="js/gameEngine.js?v=12"></script>
-  <script charset="UTF-8" src="js/app.js?v=12"></script>
+  <script charset="UTF-8" src="js/app.js?v=13"></script>
   <script>
     setTimeout(function () {
       if (!window.RoscoKids || !window.RoscoKids._appBooted) {
