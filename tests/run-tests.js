@@ -204,25 +204,23 @@ test('Text normalization strips accents & punctuation while keeping Ñ distinct'
   assert.strictEqual(Matcher.normalizeText('Piña', { foldNye: true }), 'pina');
 });
 
-test('Pasapalabra detection recognizes exact, spaced, natural Spanish pass phrases, and misheard variants', () => {
-  assert.strictEqual(Matcher.isPasapalabra('pasapalabra'), true);
-  assert.strictEqual(Matcher.isPasapalabra('Pasa palabra!'), true);
-  assert.strictEqual(Matcher.isPasapalabra('paso palabra'), true);
-  assert.strictEqual(Matcher.isPasapalabra('eh pasapalabra'), true);
-  assert.strictEqual(Matcher.isPasapalabra('pasaplabra'), true);
-  assert.strictEqual(Matcher.isPasapalabra('paso'), true);
-  assert.strictEqual(Matcher.isPasapalabra('siguiente'), true);
-  assert.strictEqual(Matcher.isPasapalabra('pues siguiente'), true);
-  assert.strictEqual(Matcher.isPasapalabra('la siguiente'), true);
-  assert.strictEqual(Matcher.isPasapalabra('siguiente letra'), true);
-  assert.strictEqual(Matcher.isPasapalabra('no sé'), true);
-  assert.strictEqual(Matcher.isPasapalabra('no lo sé'), true);
-  assert.strictEqual(Matcher.isPasapalabra('eh no me la sé'), true);
-  assert.strictEqual(Matcher.isPasapalabra('ni idea'), true);
-  assert.strictEqual(Matcher.isPasapalabra('saltar'), true);
-  assert.strictEqual(Matcher.isPasapalabra('paso turno'), true);
-  assert.strictEqual(Matcher.isPasapalabra('paso de cebra'), false);
-  assert.strictEqual(Matcher.isPasapalabra('elefante'), false);
+test('Pass phrase detection recognizes natural Spanish pass phrases and avoids false positives', () => {
+  assert.strictEqual(Matcher.isPassPhrase('paso'), true);
+  assert.strictEqual(Matcher.isPassPhrase('pasar'), true);
+  assert.strictEqual(Matcher.isPassPhrase('paso turno'), true);
+  assert.strictEqual(Matcher.isPassPhrase('pasar letra'), true);
+  assert.strictEqual(Matcher.isPassPhrase('pasa letra'), true);
+  assert.strictEqual(Matcher.isPassPhrase('siguiente'), true);
+  assert.strictEqual(Matcher.isPassPhrase('pues siguiente'), true);
+  assert.strictEqual(Matcher.isPassPhrase('la siguiente'), true);
+  assert.strictEqual(Matcher.isPassPhrase('siguiente letra'), true);
+  assert.strictEqual(Matcher.isPassPhrase('no sé'), true);
+  assert.strictEqual(Matcher.isPassPhrase('no lo sé'), true);
+  assert.strictEqual(Matcher.isPassPhrase('eh no me la sé'), true);
+  assert.strictEqual(Matcher.isPassPhrase('ni idea'), true);
+  assert.strictEqual(Matcher.isPassPhrase('saltar'), true);
+  assert.strictEqual(Matcher.isPassPhrase('paso de cebra'), false);
+  assert.strictEqual(Matcher.isPassPhrase('elefante'), false);
 
   // Guard: if a custom question's actual answer is "saltar", answering "saltar" scores correct instead of passing
   const customQ = { letter: 'S', matchType: 'starts', answer: 'saltar', aliases: [] };
@@ -253,8 +251,8 @@ test('Matcher handles articles, filler phrases, plurals, aliases, and kid pronun
   assert.strictEqual(Matcher.evaluateAnswer('sal', qSol, { age: 5 }).outcome, 'wrong');
   assert.strictEqual(Matcher.evaluateAnswer('el sol', qSol, { age: 5 }).outcome, 'correct');
 
-  // Spoken "pasapalabra" overrides mismatch cleanly
-  assert.strictEqual(Matcher.evaluateAnswer('pasa palabra', qSol, { age: 5 }).outcome, 'pasapalabra');
+  // Spoken pass phrase overrides mismatch cleanly
+  assert.strictEqual(Matcher.evaluateAnswer('siguiente letra', qSol, { age: 5 }).outcome, 'pass');
 });
 
 console.log('\n3. Two-Player Game Engine Flow, Clock & Undo Tests');
@@ -269,7 +267,7 @@ test('Default player names apply when blank and respect UI language', () => {
   assert.strictEqual(mEn.players[1].name, 'Player 2');
 });
 
-test('Correct keeps turn, wrong and pasapalabra switch turns, and passed letters wrap around', () => {
+test('Correct keeps turn, wrong and pass switch turns, and passed letters wrap around', () => {
   const match = Engine.createMatch({
     uiLang: 'es',
     players: [{ name: 'P1', age: 8 }, { name: 'P2', age: 8 }],
@@ -284,8 +282,8 @@ test('Correct keeps turn, wrong and pasapalabra switch turns, and passed letters
   assert.strictEqual(match.players[0].wheel[0].status, 'correct');
   assert.strictEqual(match.players[0].currentIndex, 1);
 
-  // P1 says pasapalabra on B -> marks passed, advances P1 pointer to C (index 2), switches to P2
-  const r2 = Engine.submitOutcome(match, 'pasapalabra', 'pasapalabra');
+  // P1 passes on B -> marks passed, advances P1 pointer to C (index 2), switches to P2
+  const r2 = Engine.submitOutcome(match, 'pass', 'paso');
   assert.strictEqual(r2.switchTurn, true);
   assert.strictEqual(match.players[0].wheel[1].status, 'passed');
   assert.strictEqual(match.players[0].currentIndex, 2);
@@ -383,8 +381,8 @@ test('1-player solo mode runs full lifecycle without turn switching and ends on 
   assert.strictEqual(solo.activePlayerIndex, 0);
   assert.strictEqual(solo.players[0].currentIndex, 1);
 
-  // Pasapalabra marks orange and stays on solo player
-  const r2 = Engine.submitOutcome(solo, 'pasapalabra', 'pasapalabra');
+  // Pass marks orange and stays on solo player
+  const r2 = Engine.submitOutcome(solo, 'pass', 'paso');
   assert.strictEqual(r2.switchTurn, false);
   assert.strictEqual(r2.samePlayerContinues, true);
   assert.strictEqual(solo.players[0].wheel[1].status, 'passed');

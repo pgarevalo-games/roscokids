@@ -167,7 +167,7 @@
   }
 
   /**
-   * Applies an answer outcome ('correct' | 'wrong' | 'pasapalabra') for the active player.
+   * Applies an answer outcome ('correct' | 'wrong' | 'pass') for the active player.
    */
   function submitOutcome(state, outcome, transcript) {
     const player = getActivePlayer(state);
@@ -304,7 +304,7 @@
       };
     }
 
-    // outcome === 'pasapalabra'
+    // outcome === 'pass'
     entry.status = 'passed';
     const unresolvedCount = countUnresolved(player.wheel);
     if (unresolvedCount === 1) {
@@ -322,7 +322,7 @@
       state.phase = 'transition';
       return {
         applied: true,
-        outcome: 'pasapalabra',
+        outcome: 'pass',
         actedPlayerIndex,
         switchTurn: true,
         nextPlayerIndex: otherIndex,
@@ -335,7 +335,7 @@
     // Other player already finished — current player stays on turn
     return {
       applied: true,
-      outcome: 'pasapalabra',
+      outcome: 'pass',
       actedPlayerIndex,
       switchTurn: false,
       samePlayerContinues: true,
