@@ -34,10 +34,19 @@
     let consecutiveErrors = 0;
 
     let settings = {
+      lang: 'es',
       voiceURI: '',
       rate: 0.95,
       pitch: 1.05
     };
+
+    function normalizeVoiceLangTag(raw) {
+      return String(raw || '').replace(/_/g, '-');
+    }
+
+    function getDefaultLocale(lang) {
+      return (lang || settings.lang) === 'en' ? 'en-US' : 'es-ES';
+    }
 
     function getAllVoices() {
       if (!synth || typeof synth.getVoices !== 'function') return [];
@@ -49,37 +58,67 @@
       }
     }
 
-    function getSpanishVoices() {
+    function getVoicesForLang(lang) {
+      const target = (lang || settings.lang) === 'en' ? 'en' : 'es';
       const voices = getAllVoices();
-      const spanish = voices.filter((v) => v && typeof v.lang === 'string' && v.lang.toLowerCase().startsWith('es'));
-      spanish.sort((a, b) => {
-        const aES = a.lang.toLowerCase() === 'es-es' ? 0 : 1;
-        const bES = b.lang.toLowerCase() === 'es-es' ? 0 : 1;
-        if (aES !== bES) return aES - bES;
+      const matched = voices.filter((v) => {
+        if (!v || typeof v.lang !== 'string') return false;
+        const norm = normalizeVoiceLangTag(v.lang).toLowerCase();
+        return norm === target || norm.startsWith(target + '-');
+      });
+      matched.sort((a, b) => {
+        const aLang = normalizeVoiceLangTag(a.lang).toLowerCase();
+        const bLang = normalizeVoiceLangTag(b.lang).toLowerCase();
+        const rank = (code) => {
+          if (target === 'es') {
+            return code === 'es-es' ? 0 : 1;
+          }
+          if (code === 'en-us') return 0;
+          if (code === 'en-gb') return 1;
+          return 2;
+        };
+        const ra = rank(aLang);
+        const rb = rank(bLang);
+        if (ra !== rb) return ra - rb;
         return String(a.name || '').localeCompare(String(b.name || ''));
       });
-      return spanish;
+      return matched;
+    }
+
+    function getSpanishVoices() {
+      return getVoicesForLang('es');
     }
 
     function resolveVoice() {
-      const voices = getAllVoices();
+      const langVoices = getVoicesForLang(settings.lang);
       if (settings.voiceURI) {
-        const exact = voices.find((v) => v && v.voiceURI === settings.voiceURI);
+        const exact = langVoices.find((v) => v && v.voiceURI === settings.voiceURI);
         if (exact) return exact;
       }
-      const spanish = getSpanishVoices();
-      if (spanish.length > 0) return spanish[0];
+      if (langVoices.length > 0) return langVoices[0];
       return null;
+    }
+
+    function resolveSpeechLocale(chosenVoice) {
+      const target = settings.lang === 'en' ? 'en' : 'es';
+      if (chosenVoice && typeof chosenVoice.lang === 'string') {
+        const norm = normalizeVoiceLangTag(chosenVoice.lang);
+        const lower = norm.toLowerCase();
+        if (lower.startsWith(target + '-')) {
+          return norm;
+        }
+      }
+      return getDefaultLocale(target);
     }
 
     try {
       if (synth && typeof synth.addEventListener === 'function') {
         synth.addEventListener('voiceschanged', () => {
-          if (cb.onVoicesChanged) cb.onVoicesChanged(getSpanishVoices());
+          if (cb.onVoicesChanged) cb.onVoicesChanged(getVoicesForLang(settings.lang));
         });
       } else if (synth) {
         synth.onvoiceschanged = () => {
-          if (cb.onVoicesChanged) cb.onVoicesChanged(getSpanishVoices());
+          if (cb.onVoicesChanged) cb.onVoicesChanged(getVoicesForLang(settings.lang));
         };
       }
     } catch (_err) {
@@ -184,12 +223,11 @@
           try {
             const utterance = new SpeechSynthesisUtterance(text);
             const chosenVoice = resolveVoice();
+            const speechLocale = resolveSpeechLocale(chosenVoice);
             if (chosenVoice) {
               utterance.voice = chosenVoice;
-              utterance.lang = chosenVoice.lang || 'es-ES';
-            } else {
-              utterance.lang = 'es-ES';
             }
+            utterance.lang = speechLocale;
             utterance.rate = Math.min(1.5, Math.max(0.6, rate));
             utterance.pitch = Math.min(1.5, Math.max(0.6, pitch));
             utterance.volume = 1.0;
@@ -236,7 +274,7 @@
 
       try {
         const rec = new RecognitionCtor();
-        rec.lang = 'es-ES';
+        rec.lang = resolveSpeechLocale(resolveVoice());
         rec.continuous = false;
         rec.interimResults = true;
         rec.maxAlternatives = 3;
@@ -357,6 +395,7 @@
 
     function updateSettings(newSettings) {
       if (!newSettings) return;
+      if (newSettings.lang === 'es' || newSettings.lang === 'en') settings.lang = newSettings.lang;
       if (typeof newSettings.voiceURI === 'string') settings.voiceURI = newSettings.voiceURI;
       if (typeof newSettings.rate === 'number') settings.rate = newSettings.rate;
       if (typeof newSettings.pitch === 'number') settings.pitch = newSettings.pitch;
@@ -370,6 +409,7 @@
     return {
       isTtsSupported: Boolean(synth),
       isAsrSupported: Boolean(RecognitionCtor),
+      getVoicesForLang,
       getSpanishVoices,
       updateSettings,
       speak,

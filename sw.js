@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'roscokids-v14';
+const CACHE_NAME = 'roscokids-v15';
 
 const PRECACHE_ASSETS = [
   './',
@@ -12,9 +12,9 @@ const PRECACHE_ASSETS = [
   './assets/icon-512.png',
   './assets/icon-maskable-512.png',
   './assets/apple-touch-icon.png',
-  './js/i18n.js?v=14',
-  './js/storage.js?v=12',
-  './js/questions.js?v=12',
+  './js/i18n.js?v=15',
+  './js/storage.js?v=15',
+  './js/questions.js?v=15',
   './js/questions-extra.js?v=12',
   './js/bank/kids-4-6.js?v=12',
   './js/bank/kids-7-9.js?v=12',
@@ -23,13 +23,20 @@ const PRECACHE_ASSETS = [
   './js/bank/adult-easy.js?v=12',
   './js/bank/adult-medium.js?v=12',
   './js/bank/adult-hard.js?v=12',
-  './js/matcher.js?v=12',
+  './js/bank/en/kids-4-6.js?v=15',
+  './js/bank/en/kids-7-9.js?v=15',
+  './js/bank/en/kids-10-12.js?v=15',
+  './js/bank/en/kids-13-plus.js?v=15',
+  './js/bank/en/adult-easy.js?v=15',
+  './js/bank/en/adult-medium.js?v=15',
+  './js/bank/en/adult-hard.js?v=15',
+  './js/matcher.js?v=15',
   './js/audio.js?v=12',
-  './js/speech.js?v=12',
+  './js/speech.js?v=15',
   './js/camera.js?v=12',
   './js/wheel.js?v=12',
-  './js/gameEngine.js?v=12',
-  './js/app.js?v=14'
+  './js/gameEngine.js?v=15',
+  './js/app.js?v=15'
 ];
 
 self.addEventListener('install', (event) => {

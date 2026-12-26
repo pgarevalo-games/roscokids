@@ -25,6 +25,7 @@
     micEnabled: true,
     soundEffects: true,
     voiceURI: '',
+    voiceURIEn: '',
     speechRate: 1.05,
     speechPitch: 1.05
   };
@@ -84,6 +85,7 @@
       soundEffects:
         typeof src.soundEffects === 'boolean' ? src.soundEffects : DEFAULT_CONFIG.soundEffects,
       voiceURI: typeof src.voiceURI === 'string' ? src.voiceURI : '',
+      voiceURIEn: typeof src.voiceURIEn === 'string' ? src.voiceURIEn : '',
       speechRate: Number(clampNumber(src.speechRate, 0.7, 1.3, DEFAULT_CONFIG.speechRate).toFixed(2)),
       speechPitch: Number(clampNumber(src.speechPitch, 0.7, 1.3, DEFAULT_CONFIG.speechPitch).toFixed(2))
     };
@@ -192,8 +194,8 @@
     return trimmed;
   }
 
-  function clearSeenQuestionIdsForBracket(bracket, storageObj) {
-    const prefix = bracket + ':';
+  function clearSeenQuestionIdsForBracket(bracket, storageObj, lang) {
+    const prefix = lang === 'en' ? 'en:' + bracket + ':' : bracket + ':';
     const remaining = loadSeenQuestionIds(storageObj).filter((id) => !id.startsWith(prefix));
     const store = getSafeStorage(storageObj);
     if (store) {
@@ -232,10 +234,12 @@
     return candTime > prevTime;
   }
 
-  function checkAndSaveRecord(player, stats, storageObj) {
+  function checkAndSaveRecord(player, stats, storageObj, lang) {
     const records = loadRecords(storageObj);
+    const resolvedLang = (lang || (player && player.lang) || 'es') === 'en' ? 'en' : 'es';
     const bracket = player && player.bracket ? player.bracket : 'unknown';
-    const existing = records[bracket] || null;
+    const recordKey = resolvedLang === 'en' ? 'en:' + bracket : bracket;
+    const existing = records[recordKey] || null;
     const candidate = {
       playerName: player.name,
       correct: stats.correct,
@@ -247,7 +251,7 @@
     };
 
     if (stats.correct > 0 && isBetterRecord(candidate, existing)) {
-      records[bracket] = candidate;
+      records[recordKey] = candidate;
       const store = getSafeStorage(storageObj);
       if (store) {
         try {

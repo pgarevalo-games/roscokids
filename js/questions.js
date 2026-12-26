@@ -7,10 +7,32 @@
   ];
 
   const ALPHABET_NO_NYE = ALPHABET_FULL.filter((l) => l !== 'Ñ');
+  const ALPHABET_EN = ALPHABET_NO_NYE.slice();
 
-  const HARD_LETTERS_YOUNGER = ['K', 'W', 'X'];
+  const HARD_LETTERS_YOUNGER_BY_LANG = {
+    es: ['K', 'W', 'X'],
+    en: ['Q', 'X', 'Z']
+  };
+  const HARD_LETTERS_YOUNGER = HARD_LETTERS_YOUNGER_BY_LANG.es;
   const SIMPLIFY_MAX_AGE = 7;
   const ADULT_LEVELS = ['easy', 'medium', 'hard'];
+  const SUPPORTED_LANGS = ['es', 'en'];
+
+  function normalizeLang(lang) {
+    return lang === 'en' ? 'en' : 'es';
+  }
+
+  function getHardLettersYounger(lang) {
+    return HARD_LETTERS_YOUNGER_BY_LANG[normalizeLang(lang)].slice();
+  }
+
+  function getAlphabet(lang, includeNye) {
+    const resolved = normalizeLang(lang);
+    if (resolved === 'en') {
+      return ALPHABET_EN.slice();
+    }
+    return includeNye !== false ? ALPHABET_FULL.slice() : ALPHABET_NO_NYE.slice();
+  }
 
   function getAgeBracket(age) {
     const num = Number(age);
@@ -37,15 +59,17 @@
 
   function getWheelLetters(playerOrAge, options) {
     const opts = options || {};
-    const includeNye = opts.includeNye !== false;
+    const lang = normalizeLang(opts.lang);
+    const includeNye = lang === 'en' ? false : opts.includeNye !== false;
     const simplifyYounger = Boolean(opts.simplifyYounger);
     const isAdult = Boolean(playerOrAge && typeof playerOrAge === 'object' && playerOrAge.type === 'adult');
     const ageNum =
       playerOrAge && typeof playerOrAge === 'object' ? Number(playerOrAge.age) : Number(playerOrAge);
 
-    let letters = includeNye ? ALPHABET_FULL.slice() : ALPHABET_NO_NYE.slice();
+    let letters = getAlphabet(lang, includeNye);
+    const hardLetters = HARD_LETTERS_YOUNGER_BY_LANG[lang];
     if (!isAdult && simplifyYounger && ageNum <= SIMPLIFY_MAX_AGE) {
-      letters = letters.filter((l) => !HARD_LETTERS_YOUNGER.includes(l));
+      letters = letters.filter((l) => !hardLetters.includes(l));
     }
     return letters;
   }
@@ -2738,37 +2762,52 @@
     }
   };
 
-  function assignQuestionIds() {
-    Object.keys(QUESTION_BANK).forEach((bracket) => {
-      const lettersObj = QUESTION_BANK[bracket];
+  const QUESTION_BANKS = {
+    es: QUESTION_BANK,
+    en: {}
+  };
+
+  function getQuestionBank(lang) {
+    return QUESTION_BANKS[normalizeLang(lang)];
+  }
+
+  function assignQuestionIds(lang) {
+    const resolved = normalizeLang(lang);
+    const bank = QUESTION_BANKS[resolved];
+    const idPrefix = resolved === 'en' ? 'en:' : '';
+    Object.keys(bank).forEach((bracket) => {
+      const lettersObj = bank[bracket];
       Object.keys(lettersObj).forEach((letter) => {
         lettersObj[letter].forEach((item, idx) => {
           item.letter = letter;
           item.bracket = bracket;
-          item.id = bracket + ':' + letter + ':' + idx;
+          item.lang = resolved;
+          item.id = idPrefix + bracket + ':' + letter + ':' + idx;
         });
       });
     });
   }
 
-  assignQuestionIds();
+  assignQuestionIds('es');
 
-  function addQuestions(extraBank) {
+  function addQuestions(extraBank, lang) {
     if (!extraBank || typeof extraBank !== 'object') return;
+    const resolved = normalizeLang(lang);
+    const targetBank = QUESTION_BANKS[resolved];
     Object.keys(extraBank).forEach((bracket) => {
-      if (!QUESTION_BANK[bracket]) QUESTION_BANK[bracket] = {};
+      if (!targetBank[bracket]) targetBank[bracket] = {};
       const lettersObj = extraBank[bracket];
       Object.keys(lettersObj).forEach((letter) => {
-        if (!Array.isArray(QUESTION_BANK[bracket][letter])) {
-          QUESTION_BANK[bracket][letter] = [];
+        if (!Array.isArray(targetBank[bracket][letter])) {
+          targetBank[bracket][letter] = [];
         }
         const items = Array.isArray(lettersObj[letter]) ? lettersObj[letter] : [];
         items.forEach((item) => {
-          QUESTION_BANK[bracket][letter].push(item);
+          targetBank[bracket][letter].push(item);
         });
       });
     });
-    assignQuestionIds();
+    assignQuestionIds(resolved);
   }
 
   function pickRandom(items, rng) {
@@ -2783,9 +2822,11 @@
    * Avoids question IDs in `excludeIds` (e.g. opponent's questions or recently played match) when alternatives exist.
    */
   function buildPlayerWheel(playerOrAge, options, excludeIds, rng) {
+    const opts = options || {};
+    const lang = normalizeLang(opts.lang);
     const bracket = getQuestionBracket(playerOrAge);
-    const letters = getWheelLetters(playerOrAge, options);
-    const bank = QUESTION_BANK[bracket];
+    const letters = getWheelLetters(playerOrAge, opts);
+    const bank = QUESTION_BANKS[lang][bracket] || {};
     const used = excludeIds instanceof Set ? excludeIds : new Set(Array.isArray(excludeIds) ? excludeIds : []);
 
     return letters.map((letter) => {
@@ -2798,6 +2839,7 @@
         status: 'pending', // 'pending' | 'passed' | 'correct' | 'wrong'
         question: {
           id: chosen.id,
+          lang: chosen.lang || lang,
           letter: chosen.letter,
           bracket: chosen.bracket,
           matchType: chosen.matchType,
@@ -2813,10 +2855,18 @@
   const api = {
     ALPHABET_FULL,
     ALPHABET_NO_NYE,
+    ALPHABET_EN,
     HARD_LETTERS_YOUNGER,
+    HARD_LETTERS_YOUNGER_BY_LANG,
     SIMPLIFY_MAX_AGE,
     ADULT_LEVELS,
+    SUPPORTED_LANGS,
     QUESTION_BANK,
+    QUESTION_BANKS,
+    normalizeLang,
+    getAlphabet,
+    getHardLettersYounger,
+    getQuestionBank,
     addQuestions,
     getAgeBracket,
     getQuestionBracket,
@@ -2829,20 +2879,27 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
     const extraModules = [
-      './questions-extra.js',
-      './bank/kids-4-6.js',
-      './bank/kids-7-9.js',
-      './bank/kids-10-12.js',
-      './bank/kids-13-plus.js',
-      './bank/adult-easy.js',
-      './bank/adult-medium.js',
-      './bank/adult-hard.js'
+      { path: './questions-extra.js', lang: 'es' },
+      { path: './bank/kids-4-6.js', lang: 'es' },
+      { path: './bank/kids-7-9.js', lang: 'es' },
+      { path: './bank/kids-10-12.js', lang: 'es' },
+      { path: './bank/kids-13-plus.js', lang: 'es' },
+      { path: './bank/adult-easy.js', lang: 'es' },
+      { path: './bank/adult-medium.js', lang: 'es' },
+      { path: './bank/adult-hard.js', lang: 'es' },
+      { path: './bank/en/kids-4-6.js', lang: 'en' },
+      { path: './bank/en/kids-7-9.js', lang: 'en' },
+      { path: './bank/en/kids-10-12.js', lang: 'en' },
+      { path: './bank/en/kids-13-plus.js', lang: 'en' },
+      { path: './bank/en/adult-easy.js', lang: 'en' },
+      { path: './bank/en/adult-medium.js', lang: 'en' },
+      { path: './bank/en/adult-hard.js', lang: 'en' }
     ];
-    extraModules.forEach((modPath) => {
+    extraModules.forEach((entry) => {
       try {
-        const extraBank = require(modPath);
+        const extraBank = require(entry.path);
         if (extraBank && typeof extraBank === 'object') {
-          addQuestions(extraBank);
+          addQuestions(extraBank, entry.lang);
         }
       } catch (_err) {
         // Optional expansion module not present

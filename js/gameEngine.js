@@ -68,6 +68,7 @@
   function clonePlayer(player) {
     return {
       index: player.index,
+      lang: player.lang || 'es',
       name: player.name,
       type: player.type,
       age: player.age,
@@ -108,13 +109,15 @@
    */
   function createMatch(config, excludeIds, rng) {
     const { Questions, I18n } = getDeps();
-    const strings = I18n.getStrings(config.uiLang || 'es');
+    const lang = config.uiLang === 'en' ? 'en' : 'es';
+    const strings = I18n.getStrings(lang);
     const sharedUsedIds = new Set(excludeIds instanceof Set ? excludeIds : Array.isArray(excludeIds) ? excludeIds : []);
     const playerCount = Number(config.playerCount) === 1 ? 1 : 2;
     const indices = playerCount === 1 ? [0] : [0, 1];
 
     const wheelOptions = {
-      includeNye: config.includeNye !== false,
+      lang: lang,
+      includeNye: lang === 'en' ? false : config.includeNye !== false,
       simplifyYounger: Boolean(config.simplifyYounger)
     };
 
@@ -143,6 +146,7 @@
 
       return {
         index: idx,
+        lang: lang,
         name: name,
         type: type,
         age: age,
@@ -163,6 +167,7 @@
     const allUnlimited = players.every((p) => p.remainingTime === null);
 
     return {
+      lang: lang,
       playerCount: playerCount,
       unlimitedTime: allUnlimited,
       activePlayerIndex: 0,

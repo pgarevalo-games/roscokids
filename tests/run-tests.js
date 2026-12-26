@@ -116,6 +116,145 @@ test('Age bracket mapping and wheel simplification work strictly by age', () => 
   // Older player (10) still gets all 27 letters even when simplifyYounger is ON
   const olderFull = Questions.getWheelLetters(10, { includeNye: true, simplifyYounger: true });
   assert.strictEqual(olderFull.length, 27);
+
+  // English wheel never includes Ñ (26 letters) and simplifies Q, X, Z (not K, W, X) for younger kids (4-7)
+  const enOlder = Questions.getWheelLetters(10, { lang: 'en', includeNye: true, simplifyYounger: true });
+  assert.strictEqual(enOlder.length, 26);
+  assert.ok(!enOlder.includes('Ñ'));
+  assert.ok(enOlder.includes('Q') && enOlder.includes('X') && enOlder.includes('Z'));
+
+  const enYoungSimple = Questions.getWheelLetters(5, { lang: 'en', includeNye: true, simplifyYounger: true });
+  assert.strictEqual(enYoungSimple.length, 23);
+  assert.ok(!enYoungSimple.includes('Ñ'));
+  assert.ok(!enYoungSimple.includes('Q') && !enYoungSimple.includes('X') && !enYoungSimple.includes('Z'));
+  assert.ok(enYoungSimple.includes('K') && enYoungSimple.includes('W'));
+
+  // Adult in English always gets all 26 letters even with simplifyYounger ON
+  const enAdult = Questions.getWheelLetters({ type: 'adult', age: 5, adultLevel: 'hard' }, { lang: 'en', includeNye: true, simplifyYounger: true });
+  assert.strictEqual(enAdult.length, 26);
+  assert.ok(!enAdult.includes('Ñ'));
+});
+
+test('All 7 English brackets cover all 26 A–Z letters (no Ñ) with >= 21 clues per letter per bracket (>= 3822 total)', () => {
+  const brackets = ['4-6', '7-9', '10-12', '13+', 'adult-easy', 'adult-medium', 'adult-hard'];
+  const enBank = Questions.getQuestionBank('en');
+  assert.strictEqual(Questions.ALPHABET_EN.length, 26);
+  assert.ok(!Questions.ALPHABET_EN.includes('Ñ'));
+
+  let totalQuestions = 0;
+  for (const letter of Questions.ALPHABET_EN) {
+    let perLetterAcrossAllBrackets = 0;
+    for (const bracket of brackets) {
+      assert.ok(enBank[bracket], 'Missing English bracket ' + bracket);
+      assert.strictEqual(enBank[bracket]['Ñ'], undefined, `English bracket ${bracket} must not have Ñ`);
+      const list = enBank[bracket][letter];
+      assert.ok(
+        Array.isArray(list) && list.length >= 21,
+        `English bracket ${bracket} letter ${letter} must have >= 21 questions (got ${list ? list.length : 0})`
+      );
+      perLetterAcrossAllBrackets += list.length;
+      totalQuestions += list.length;
+    }
+    assert.ok(
+      perLetterAcrossAllBrackets >= 147,
+      `English letter ${letter} must have >= 147 total clues across brackets (got ${perLetterAcrossAllBrackets})`
+    );
+  }
+  assert.ok(totalQuestions >= 3822, `Expected >= 3822 total English questions, got ${totalQuestions}`);
+});
+
+test('Every English question strictly satisfies its letter rule (starts/contains), has unique answers per bracket, and does not leak its answer', () => {
+  const enBank = Questions.getQuestionBank('en');
+  for (const bracket of Object.keys(enBank)) {
+    const seenAnswersInBracket = new Set();
+    for (const letter of Questions.ALPHABET_EN) {
+      const targetLetter = Matcher.normalizeText(letter);
+      const list = enBank[bracket][letter];
+
+      for (const q of list) {
+        assert.ok(q.id && q.id.startsWith('en:'), `English question missing en: id prefix: ${q.id}`);
+        assert.strictEqual(q.lang, 'en');
+        assert.strictEqual(q.letter, letter);
+        assert.strictEqual(q.bracket, bracket);
+        assert.ok(q.matchType === 'starts' || q.matchType === 'contains', `Invalid matchType on ${q.id}`);
+
+        const normAns = Matcher.normalizeText(q.answer);
+        assert.ok(normAns.length > 0, `Empty answer on ${q.id}`);
+        assert.ok(!seenAnswersInBracket.has(normAns), `Duplicate English answer "${normAns}" inside bracket ${bracket}`);
+        seenAnswersInBracket.add(normAns);
+
+        if (q.matchType === 'starts') {
+          assert.strictEqual(
+            normAns[0],
+            targetLetter,
+            `English starts-with mismatch on ${q.id}: answer "${q.answer}" (${normAns}) does not start with "${letter}"`
+          );
+        } else {
+          assert.ok(
+            normAns.includes(targetLetter),
+            `English contains mismatch on ${q.id}: answer "${q.answer}" (${normAns}) does not contain "${letter}"`
+          );
+        }
+
+        const normClue = Matcher.normalizeText(q.clue);
+        const paddedClue = ' ' + normClue + ' ';
+        assert.ok(
+          !paddedClue.includes(' ' + normAns + ' '),
+          `English clue leaks answer on ${q.id}: "${q.clue}" contains "${q.answer}"`
+        );
+      }
+    }
+  }
+});
+
+test('English matches use 26-letter wheels (no Ñ), distinct questions for same-level players, and 21 zero-repeat solo games', () => {
+  const match = Engine.createMatch({
+    uiLang: 'en',
+    players: [
+      { name: 'Emma', age: 8 },
+      { name: 'Noah', age: 8 }
+    ],
+    timePerPlayer: 180,
+    includeNye: true, // Ignored in English
+    simplifyYounger: false
+  });
+
+  assert.strictEqual(match.lang, 'en');
+  assert.strictEqual(match.players[0].lang, 'en');
+  assert.strictEqual(match.players[0].wheel.length, 26);
+  assert.strictEqual(match.players[1].wheel.length, 26);
+  assert.ok(match.players[0].wheel.every((e) => e.letter !== 'Ñ' && e.question.lang === 'en'));
+
+  for (let i = 0; i < 26; i++) {
+    const q0 = match.players[0].wheel[i].question;
+    const q1 = match.players[1].wheel[i].question;
+    assert.strictEqual(q0.bracket, '7-9');
+    assert.strictEqual(q1.bracket, '7-9');
+    assert.notStrictEqual(q0.id, q1.id, `Duplicate English question on letter ${q0.letter}`);
+  }
+
+  // 21 consecutive zero-repeat solo games in English
+  const seen = new Set();
+  for (let game = 0; game < 21; game++) {
+    const solo = Engine.createMatch(
+      {
+        uiLang: 'en',
+        playerCount: 1,
+        players: [{ name: 'Sam', type: 'kid', age: 11 }],
+        timePerPlayer: 180,
+        includeNye: true,
+        simplifyYounger: true
+      },
+      seen
+    );
+    assert.strictEqual(solo.players[0].wheel.length, 26);
+    for (const entry of solo.players[0].wheel) {
+      assert.strictEqual(entry.question.lang, 'en');
+      assert.ok(!seen.has(entry.question.id), `Repeated English question ${entry.question.id} in game ${game + 1}`);
+      seen.add(entry.question.id);
+    }
+  }
+  assert.strictEqual(seen.size, 546);
 });
 
 test('Same-age contestants receive distinct questions on every single letter', () => {
@@ -280,6 +419,53 @@ test('Matcher handles articles, filler phrases, plurals, aliases, and kid pronun
 
   // Spoken pass phrase overrides mismatch cleanly
   assert.strictEqual(Matcher.evaluateAnswer('siguiente letra', qSol, { age: 5 }).outcome, 'pass');
+});
+
+test('English matcher handles pass/replay commands, fillers, articles, plurals, and English phonetics safely', () => {
+  // Pass commands
+  assert.strictEqual(Matcher.isPassPhrase('pass', 'en'), true);
+  assert.strictEqual(Matcher.isPassPhrase('skip', 'en'), true);
+  assert.strictEqual(Matcher.isPassPhrase('next', 'en'), true);
+  assert.strictEqual(Matcher.isPassPhrase('next letter', 'en'), true);
+  assert.strictEqual(Matcher.isPassPhrase("I don't know", 'en'), true);
+  assert.strictEqual(Matcher.isPassPhrase('no idea', 'en'), true);
+  assert.strictEqual(Matcher.isPassPhrase('elephant', 'en'), false);
+
+  // Replay commands
+  assert.strictEqual(Matcher.isReplayPhrase('repeat', 'en'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('again', 'en'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('say it again', 'en'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('repeat the clue', 'en'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('pardon', 'en'), true);
+  assert.strictEqual(Matcher.isReplayPhrase('giraffe', 'en'), false);
+
+  // Guard: if an English answer is literally "pass", answering "pass" scores correct
+  const qPass = { lang: 'en', letter: 'P', matchType: 'starts', answer: 'pass', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('pass', qPass, { lang: 'en', age: 8 }).outcome, 'correct');
+
+  // Articles, fillers, plurals, aliases
+  const qElephant = { lang: 'en', letter: 'E', matchType: 'starts', answer: 'elephant', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('an elephant', qElephant, { lang: 'en', age: 6 }).outcome, 'correct');
+  assert.strictEqual(Matcher.evaluateAnswer("I think it's the elephant", qElephant, { lang: 'en', age: 6 }).outcome, 'correct');
+  assert.strictEqual(Matcher.evaluateAnswer('elephants', qElephant, { lang: 'en', age: 6 }).outcome, 'correct');
+  assert.strictEqual(Matcher.evaluateAnswer('repeat clue', qElephant, { lang: 'en', age: 6 }).outcome, 'replay');
+  assert.strictEqual(Matcher.evaluateAnswer('next letter', qElephant, { lang: 'en', age: 6 }).outcome, 'pass');
+
+  const qCherry = { lang: 'en', letter: 'C', matchType: 'starts', answer: 'cherry', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('cherries', qCherry, { lang: 'en', age: 6 }).outcome, 'correct');
+
+  const qBox = { lang: 'en', letter: 'X', matchType: 'contains', answer: 'box', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('boxes', qBox, { lang: 'en', age: 6 }).outcome, 'correct');
+
+  // English phonetic initials: photo/foto, knight/night, giraffe/jiraffe accepted; bat != vat
+  const qKnight = { lang: 'en', letter: 'K', matchType: 'starts', answer: 'knight', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('night', qKnight, { lang: 'en', age: 8 }).outcome, 'correct');
+
+  const qPhoto = { lang: 'en', letter: 'P', matchType: 'starts', answer: 'photo', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('foto', qPhoto, { lang: 'en', age: 8 }).outcome, 'correct');
+
+  const qBat = { lang: 'en', letter: 'B', matchType: 'starts', answer: 'bat', aliases: [] };
+  assert.strictEqual(Matcher.evaluateAnswer('vat', qBat, { lang: 'en', age: 8 }).outcome, 'wrong');
 });
 
 console.log('\n3. Two-Player Game Engine Flow, Clock & Undo Tests');
@@ -663,6 +849,44 @@ test('Spoken Spanish clues pronounce letter names explicitly (e.g. hache, eñe, 
   assert.strictEqual(s5, 'Contiene la cú: Objeto con mango y red.');
 
   assert.strictEqual(I18n.formatSpokenReveal('elefante'), 'Era elefante.');
+
+  // English spoken prompts use clear letter phrasing
+  assert.strictEqual(
+    I18n.formatSpokenClue({ lang: 'en', letter: 'A', matchType: 'starts', clue: 'A crisp red fruit.' }, 'en'),
+    'Starts with the letter A: A crisp red fruit.'
+  );
+  assert.strictEqual(
+    I18n.formatSpokenClue({ lang: 'en', letter: 'X', matchType: 'contains', clue: 'A yellow cab.' }, 'en'),
+    'Contains the letter X: A yellow cab.'
+  );
+  assert.strictEqual(I18n.formatSpokenTurn('Emma', 'en'), "Emma's turn.");
+  assert.strictEqual(I18n.formatSpokenReveal('elephant', 'en'), 'The answer was elephant.');
+});
+
+test('Storage keeps Spanish and English voices, seen history, and personal best records separate', () => {
+  const mem = {};
+  const mockStorage = {
+    getItem: (k) => (k in mem ? mem[k] : null),
+    setItem: (k, v) => {
+      mem[k] = String(v);
+    }
+  };
+
+  const saved = Storage.saveConfig({ uiLang: 'en', voiceURI: 'es-voice', voiceURIEn: 'en-voice' }, mockStorage);
+  assert.strictEqual(saved.voiceURI, 'es-voice');
+  assert.strictEqual(saved.voiceURIEn, 'en-voice');
+
+  Storage.recordSeenQuestionIds(['10-12:A:0', 'en:10-12:A:0', 'en:7-9:B:1'], mockStorage);
+  Storage.clearSeenQuestionIdsForBracket('10-12', mockStorage, 'en');
+  assert.deepStrictEqual(Storage.loadSeenQuestionIds(mockStorage), ['10-12:A:0', 'en:7-9:B:1']);
+
+  const esRec = Storage.checkAndSaveRecord({ name: 'Lucía', lang: 'es', bracket: '10-12', remainingTime: 40 }, { correct: 25, total: 27, completionPct: 93, wrong: 1 }, mockStorage, 'es');
+  const enRec = Storage.checkAndSaveRecord({ name: 'Emma', lang: 'en', bracket: '10-12', remainingTime: 50 }, { correct: 20, total: 26, completionPct: 77, wrong: 2 }, mockStorage, 'en');
+  assert.strictEqual(esRec.isNewRecord, true);
+  assert.strictEqual(enRec.isNewRecord, true);
+  const allRecords = Storage.loadRecords(mockStorage);
+  assert.strictEqual(allRecords['10-12'].playerName, 'Lucía');
+  assert.strictEqual(allRecords['en:10-12'].playerName, 'Emma');
 });
 
 test('Hub back button strings match MathJump in Spanish and English', () => {
@@ -742,6 +966,62 @@ test('Web App Manifest, PNG icons, meta tags, and Service Worker precache stay v
   for (const lang of ['es', 'en']) {
     const s = I18n.getStrings(lang);
     assert.ok(s.installAppBtn && s.installAppAria && s.installIosTitle && s.installIosStep1 && s.installIosStep2 && s.installIosCloseBtn);
+  }
+
+  // Verify setup Ñ row hook and language-specific hard-letter labels
+  assert.ok(html.includes('id="toggle-include-nye-row"'), 'index.html missing toggle-include-nye-row wrapper');
+  assert.ok(I18n.getStrings('es').simplifyYoungerLabel.includes('K, W, X'), 'ES simplify label should mention K, W, X');
+  assert.ok(I18n.getStrings('en').simplifyYoungerLabel.includes('Q, X, Z'), 'EN simplify label should mention Q, X, Z');
+});
+
+test('Speech controller filters voices and sets TTS/ASR locale per language', () => {
+  const mockVoices = [
+    { name: 'Mónica', lang: 'es-ES', voiceURI: 'es-monica' },
+    { name: 'Paulina', lang: 'es-MX', voiceURI: 'es-paulina' },
+    { name: 'Daniel', lang: 'en-GB', voiceURI: 'en-daniel' },
+    { name: 'Samantha', lang: 'en-US', voiceURI: 'en-samantha' }
+  ];
+  const prevWindow = global.window;
+  const createdRecs = [];
+  global.window = {
+    speechSynthesis: {
+      getVoices: () => mockVoices,
+      addEventListener: () => {},
+      cancel: () => {},
+      speak: () => {}
+    },
+    SpeechRecognition: function MockRec() {
+      this.start = () => {};
+      this.abort = () => {};
+      createdRecs.push(this);
+    }
+  };
+  try {
+    const Speech = require('../js/speech.js');
+    const ctrl = Speech.createSpeechController({});
+
+    const esVoices = ctrl.getVoicesForLang('es');
+    assert.strictEqual(esVoices.length, 2);
+    assert.strictEqual(esVoices[0].voiceURI, 'es-monica'); // es-ES prioritized
+
+    const enVoices = ctrl.getVoicesForLang('en');
+    assert.strictEqual(enVoices.length, 2);
+    assert.strictEqual(enVoices[0].voiceURI, 'en-samantha'); // en-US prioritized over en-GB
+
+    ctrl.updateSettings({ lang: 'en', voiceURI: 'en-daniel' });
+    ctrl.startListening();
+    assert.strictEqual(createdRecs.length, 1);
+    assert.strictEqual(createdRecs[0].lang, 'en-GB');
+    ctrl.stopListening();
+
+    ctrl.updateSettings({ lang: 'es', voiceURI: 'en-daniel' }); // stale EN voice ignored in ES mode
+    ctrl.startListening();
+    assert.strictEqual(createdRecs.length, 2);
+    assert.strictEqual(createdRecs[1].lang, 'es-ES');
+    ctrl.stopListening();
+  } finally {
+    if (prevWindow === undefined) delete global.window;
+    else global.window = prevWindow;
   }
 });
 
