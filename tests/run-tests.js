@@ -968,6 +968,18 @@ test('Web App Manifest, PNG icons, meta tags, and Service Worker precache stay v
     assert.ok(s.installAppBtn && s.installAppAria && s.installIosTitle && s.installIosStep1 && s.installIosStep2 && s.installIosCloseBtn);
   }
 
+  // Verify standalone PWA mode hides the "All games" hub link in both CSS and JS
+  const cssSrc = fs.readFileSync(path.join(rootDir, 'css/styles.css'), 'utf8');
+  assert.ok(
+    /@media\s*\(display-mode:\s*standalone\)[\s\S]*?\.hub-back-link\s*\{\s*display:\s*none\s*!important;\s*\}/.test(cssSrc),
+    'css/styles.css must hide .hub-back-link in standalone display mode'
+  );
+  const appSrc = fs.readFileSync(path.join(rootDir, 'js/app.js'), 'utf8');
+  assert.ok(
+    appSrc.includes("elBtnBackHub.classList.toggle('hidden', isStandaloneMode())"),
+    'js/app.js must toggle elBtnBackHub visibility based on isStandaloneMode()'
+  );
+
   // Verify setup Ñ row hook and language-specific hard-letter labels
   assert.ok(html.includes('id="toggle-include-nye-row"'), 'index.html missing toggle-include-nye-row wrapper');
   assert.ok(I18n.getStrings('es').simplifyYoungerLabel.includes('K, W, X'), 'ES simplify label should mention K, W, X');

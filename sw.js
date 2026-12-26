@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'roscokids-v15';
+const CACHE_NAME = 'roscokids-v16';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css?v=14',
+  './css/styles.css?v=16',
   './assets/favicon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -36,7 +36,7 @@ const PRECACHE_ASSETS = [
   './js/camera.js?v=12',
   './js/wheel.js?v=12',
   './js/gameEngine.js?v=15',
-  './js/app.js?v=15'
+  './js/app.js?v=16'
 ];
 
 self.addEventListener('install', (event) => {
