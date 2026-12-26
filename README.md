@@ -1,14 +1,17 @@
 # RoscoKids — Voice-First 1- or 2-Player Alphabet Wheel
 
-A zero-dependency static web application (vanilla HTML, CSS, and JavaScript) for a **1- or 2-player** Spanish **alphabet wheel** ("El Rosco") quiz game built for kids ages **4 to 16** and **adults** (with **Easy**, **Medium**, and **Hard** difficulty levels). Every clue is spoken aloud via the Web Speech API while written clues stay hidden/blurred by default so players listen and answer by voice instead of reading.
+A zero-dependency static web application (vanilla HTML, CSS, and JavaScript) for a **1- or 2-player** bilingual Spanish & English **alphabet wheel** ("El Rosco") quiz game built for kids ages **4 to 16** and **adults** (with **Easy**, **Medium**, and **Hard** difficulty levels). Every clue is spoken aloud via the Web Speech API while written clues stay hidden/blurred by default so players listen and answer by voice instead of reading.
 
 ## Highlights
 
-- **1-Player Solo or 2-Player Duel**: Switch between **1 Jugador** (solo challenge against the clock) and **2 Jugadores** (turn-based duel with independent clocks and wheels). Each contestant can be configured independently as a **Kid/Teen (ages 4–16)** or an **Adult (Easy / Medium / Hard)**, with their own Spanish alphabet wheel (`A–Z` + optional `Ñ`, with optional simplification of `K, W, X` for ages 4–7 only). Two players on the same age bracket or adult level receive distinct questions on every letter.
-- **Voice-First Gameplay**: Automatically speaks every clue in Spanish (`es-ES`, selectable voice, adjustable rate & pitch) with clean cancellation on turn switches, pauses, replays, and restarts so audio never overlaps. Written clues stay hidden/blurred in Voice-Only Mode.
-- **Live Camera Hub & Speech Recognition**: Displays the active contestant's circular webcam feed inside the center of their wheel (with graceful fallback avatars if denied/unavailable) and listens for spoken answers and pass phrases (`"paso"`, `"siguiente"`, `"no lo sé"`, `"saltar"`, etc.) while automatically muting recognition during clue playback so the app never transcribes itself.
+- **1-Player Solo or 2-Player Duel**: Switch between **1 Jugador / 1 Player** (solo challenge against the clock) and **2 Jugadores / 2 Players** (turn-based duel with independent clocks and wheels). Each contestant can be configured independently as a **Kid/Teen (ages 4–16)** or an **Adult (Easy / Medium / Hard)**, with their own language-matched alphabet wheel:
+  - **Spanish (`ES`)**: `A–Z` + optional `Ñ` (27 letters), with optional simplification skipping `K, W, X` for ages 4–7.
+  - **English (`EN`)**: `A–Z` (26 letters, no `Ñ`), with optional simplification skipping `Q, X, Z` for ages 4–7.
+  Two players on the same age bracket or adult level receive distinct questions on every letter.
+- **Bilingual Voice-First Gameplay**: Switching `ES / EN` on the Setup screen switches the UI, word bank, TTS voice (`es-*` / `en-*`, stored per language with adjustable rate & pitch), speech recognition locale, and voice commands (`"paso"` / `"repetir"` in Spanish; `"pass"` / `"next"` / `"repeat"` in English). Once a match starts, the language toggle is hidden so the active wheel and voice stay consistent. Written clues stay hidden/blurred in Voice-Only Mode.
+- **Live Camera Hub & Speech Recognition**: Displays the active contestant's circular webcam feed inside the center of their wheel (with graceful fallback avatars if denied/unavailable) and listens for spoken answers and pass/replay phrases while automatically muting recognition during clue playback so the app never transcribes itself.
 - **Adult Host Overrides & Shortcuts**: Discrete host bar + keyboard shortcuts (`C`/`1` Correct, `W`/`2` Wrong, `P`/`Space` Pass, `R` Replay Clue, `Z` Undo, `V` Peek Clue/Answer, `Esc` Pause) make it effortless to fix speech misrecognitions mid-match.
-- **Zero External Dependencies**: Pure vanilla HTML/CSS/JS, procedural Web Audio API sound effects, `localStorage` config persistence, bilingual `ES / EN` interface toggle, and ready for GitHub Pages.
+- **Zero External Dependencies**: Pure vanilla HTML/CSS/JS, procedural Web Audio API sound effects, `localStorage` config persistence, full bilingual `ES / EN` gameplay, and ready for GitHub Pages.
 
 ## Deploying to GitHub Pages
 
@@ -71,14 +74,15 @@ node tests/run-tests.js
 ├── css/styles.css      # TV-studio dark responsive styling & circular wheel layout
 ├── assets/favicon.svg  # Inline SVG favicon
 ├── js/
-│   ├── i18n.js         # ES/EN UI strings & Spanish TTS letter pronunciation map
-│   ├── storage.js      # localStorage settings persistence & clamping
-│   ├── questions.js       # Core Spanish question bank & wheel builder (7 age/adult brackets)
-│   ├── questions-extra.js # Base expansion clues
-│   ├── bank/              # Modular per-bracket clue banks (21+ clues/letter/bracket, 147+/letter, 3,971 total)
-│   ├── matcher.js      # Accent normalization, pass-phrase & fuzzy pronunciation matcher
+│   ├── i18n.js         # ES/EN UI strings & spoken clue/turn/reveal formatting
+│   ├── storage.js      # localStorage settings persistence, per-language voices & records
+│   ├── questions.js       # Bilingual question bank loader & wheel builder (7 age/adult brackets)
+│   ├── questions-extra.js # Base Spanish expansion clues
+│   ├── bank/              # Modular Spanish clue banks (21+ clues/letter/bracket, 3,971 total)
+│   │   └── en/            # Modular English clue banks (21 clues/letter/bracket, 3,822 total, A–Z)
+│   ├── matcher.js      # Bilingual normalization, pass/replay phrases & fuzzy pronunciation matcher
 │   ├── audio.js        # Procedural Web Audio API sound effects
-│   ├── speech.js       # Web Speech TTS queue/cancellation + SpeechRecognition controller
+│   ├── speech.js       # Bilingual Web Speech TTS queue/cancellation + SpeechRecognition controller
 │   ├── camera.js       # Single-stream getUserMedia webcam hub controller
 │   ├── wheel.js        # Responsive circular Rosco wheel renderer
 │   ├── gameEngine.js   # Pure 2-player state machine (clocks, turns, undo, winner logic)

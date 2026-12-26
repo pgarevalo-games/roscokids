@@ -31,6 +31,17 @@
     Z: 'zeta'
   };
 
+  const SPOKEN_LETTER_NAMES_EN = {
+    A: 'A', B: 'B', C: 'C', D: 'D', E: 'E', F: 'F', G: 'G', H: 'H', I: 'I',
+    J: 'J', K: 'K', L: 'L', M: 'M', N: 'N', O: 'O', P: 'P', Q: 'Q', R: 'R',
+    S: 'S', T: 'T', U: 'U', V: 'V', W: 'W', X: 'X', Y: 'Y', Z: 'Z'
+  };
+
+  const SPOKEN_LETTER_NAMES_BY_LANG = {
+    es: SPOKEN_LETTER_NAMES,
+    en: SPOKEN_LETTER_NAMES_EN
+  };
+
   const TRANSLATIONS = {
     es: {
       appTitle: 'RoscoKids',
@@ -101,6 +112,7 @@
       voiceSelectLabel: 'Voz en español',
       voiceDefaultOption: 'Automática (Español es-ES)',
       noSpanishVoices: 'Voz del navegador (sin voz es-ES específica)',
+      noVoicesForLang: 'Voz del navegador (sin voz es-ES específica)',
       speechRateLabel: 'Velocidad de voz',
       speechPitchLabel: 'Tono de voz',
       testVoiceBtn: 'Probar voz',
@@ -211,7 +223,7 @@
     },
     en: {
       appTitle: 'RoscoKids',
-      appSubtitle: 'Voice-first Spanish alphabet wheel for 1 or 2 players',
+      appSubtitle: 'Voice-first alphabet wheel for 1 or 2 players',
       backHubBtn: '← All Games',
       backHubAria: 'Back to pgarevalo-games hub',
       installAppBtn: 'Install as App',
@@ -264,7 +276,7 @@
       unlimitedShort: '∞ No limit',
       includeNyeLabel: 'Include letter Ñ',
       includeNyeHint: 'Full 27-letter Spanish alphabet wheel',
-      simplifyYoungerLabel: 'Simplify hard letters (K, W, X) for younger kids (4–7)',
+      simplifyYoungerLabel: 'Simplify hard letters (Q, X, Z) for younger kids (4–7)',
       simplifyYoungerHint: 'Applies only to players aged 7 or younger',
       voiceAndMediaTitle: 'Voice, Camera & Mic',
       voiceOnlyLabel: 'Voice-only clue mode (hide written clue)',
@@ -272,16 +284,17 @@
       cameraLabel: 'Live camera inside active wheel',
       cameraHint: 'Displays the active contestant in the center hub',
       micLabel: 'Microphone (voice recognition)',
-      micHint: 'Captures Spanish answers & detects "paso", "siguiente", or "repetir"',
+      micHint: 'Captures English answers & detects "pass", "next", or "repeat"',
       soundFxLabel: 'Sound effects',
       soundFxHint: 'Turn chime, correct, wrong, pass & timeout cues',
-      voiceSelectLabel: 'Spanish voice (es-ES)',
-      voiceDefaultOption: 'Automatic (Spanish es-ES)',
-      noSpanishVoices: 'Browser default voice (no dedicated es-ES voice)',
+      voiceSelectLabel: 'English voice',
+      voiceDefaultOption: 'Automatic (English)',
+      noSpanishVoices: 'Browser default voice (no dedicated English voice)',
+      noVoicesForLang: 'Browser default voice (no dedicated English voice)',
       speechRateLabel: 'Speech rate',
       speechPitchLabel: 'Speech pitch',
       testVoiceBtn: 'Test voice',
-      testVoiceSample: '¡Hola! Bienvenidos a RoscoKids. Empieza por la a: animal que hace miel.',
+      testVoiceSample: 'Hello! Welcome to RoscoKids. Starts with the letter B: a yellow and black insect that makes honey.',
       startMatchBtn: 'Start Match',
       preparingMediaBtn: 'Requesting permissions...',
       micDeniedBanner: 'Microphone permission was denied. You can play using the manual controls or keyboard shortcuts.',
@@ -320,9 +333,9 @@
       cameraUnavailableLabel: 'No camera detected',
       retryCameraBtn: 'Enable camera',
       transcriptLabel: 'Live transcript',
-      transcriptPlaceholder: 'Say your answer, "paso", or "repetir"...',
+      transcriptPlaceholder: 'Say your answer, "pass", or "repeat"...',
       transcriptManualPlaceholder: 'Type your answer below or use the host controls.',
-      typedPlaceholder: 'Type your answer here (or "paso" / "repetir")...',
+      typedPlaceholder: 'Type your answer here (or "pass" / "repeat")...',
       typedSubmitBtn: 'Submit',
       overrideKeyboard: 'Keyboard',
       feedbackReplay: 'Replaying clue...',
@@ -392,7 +405,16 @@
     return TRANSLATIONS[lang] || TRANSLATIONS.es;
   }
 
-  function formatSpokenClue(question) {
+  function formatSpokenClue(question, lang) {
+    const resolvedLang = (lang || (question && question.lang) || 'es') === 'en' ? 'en' : 'es';
+    if (resolvedLang === 'en') {
+      const letterName = SPOKEN_LETTER_NAMES_EN[question.letter] || question.letter;
+      const prefix =
+        question.matchType === 'contains'
+          ? 'Contains the letter ' + letterName + ':'
+          : 'Starts with the letter ' + letterName + ':';
+      return prefix + ' ' + question.clue;
+    }
     const letterName = SPOKEN_LETTER_NAMES[question.letter] || question.letter;
     const prefix =
       question.matchType === 'contains'
@@ -401,16 +423,24 @@
     return prefix + ' ' + question.clue;
   }
 
-  function formatSpokenTurn(playerName) {
+  function formatSpokenTurn(playerName, lang) {
+    if (lang === 'en') {
+      return playerName + "'s turn.";
+    }
     return 'Turno de ' + playerName + '.';
   }
 
-  function formatSpokenReveal(answer) {
+  function formatSpokenReveal(answer, lang) {
+    if (lang === 'en') {
+      return 'The answer was ' + answer + '.';
+    }
     return 'Era ' + answer + '.';
   }
 
   const api = {
     SPOKEN_LETTER_NAMES,
+    SPOKEN_LETTER_NAMES_EN,
+    SPOKEN_LETTER_NAMES_BY_LANG,
     TRANSLATIONS,
     getStrings,
     formatSpokenClue,

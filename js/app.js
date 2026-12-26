@@ -57,6 +57,7 @@
   const elPerPlayerTimeControls = $('per-player-time-controls');
   const elSelectPlayerTime = [$('select-p0-time'), $('select-p1-time')];
   const elLabelPlayerTime = [$('label-p0-time'), $('label-p1-time')];
+  const elToggleNyeRow = $('toggle-include-nye-row');
   const elToggleNye = $('toggle-include-nye');
   const elToggleSimplify = $('toggle-simplify-younger');
   const elToggleVoiceOnly = $('toggle-voice-only');
@@ -203,6 +204,24 @@
     return I18n.getStrings(config.uiLang);
   }
 
+  function getActiveVoiceURI(lang) {
+    const resolved = (lang || config.uiLang) === 'en' ? 'en' : 'es';
+    return resolved === 'en' ? config.voiceURIEn : config.voiceURI;
+  }
+
+  function setActiveVoiceURI(uri, lang) {
+    const resolved = (lang || config.uiLang) === 'en' ? 'en' : 'es';
+    if (resolved === 'en') {
+      config.voiceURIEn = uri;
+    } else {
+      config.voiceURI = uri;
+    }
+  }
+
+  function getMatchLang() {
+    return matchState && matchState.lang ? matchState.lang : config.uiLang;
+  }
+
   function formatPlayerShortTag(player) {
     const strings = t();
     if (player.type === 'adult') {
@@ -341,10 +360,21 @@
     elInputName[1].placeholder = strings.namePlaceholder2;
     if (elInputTypedAnswer) elInputTypedAnswer.placeholder = strings.typedPlaceholder;
 
+    if (elToggleNyeRow) {
+      elToggleNyeRow.classList.toggle('hidden', config.uiLang === 'en');
+    }
+
+    speech.updateSettings({
+      lang: config.uiLang,
+      voiceURI: getActiveVoiceURI(),
+      rate: config.speechRate,
+      pitch: config.speechPitch
+    });
+
     populateAgeDropdowns();
     populatePerPlayerTimeDropdowns();
     updateAdultLevelLabels();
-    populateVoiceDropdown(speech.getSpanishVoices());
+    populateVoiceDropdown(speech.getVoicesForLang(config.uiLang));
     updateSetupPreviews();
     updateVoiceOnlyUI();
     updateTypedAnswerVisibility();
@@ -378,19 +408,21 @@
 
   function populateVoiceDropdown(voices) {
     const strings = t();
-    const list = Array.isArray(voices) ? voices : speech.getSpanishVoices();
+    const list = Array.isArray(voices) ? voices : speech.getVoicesForLang(config.uiLang);
+    const activeVoiceURI = getActiveVoiceURI();
     elSelectVoice.innerHTML = '';
 
     const defaultOpt = document.createElement('option');
     defaultOpt.value = '';
-    defaultOpt.textContent = list.length > 0 ? strings.voiceDefaultOption : strings.noSpanishVoices;
+    defaultOpt.textContent =
+      list.length > 0 ? strings.voiceDefaultOption : strings.noVoicesForLang || strings.noSpanishVoices;
     elSelectVoice.appendChild(defaultOpt);
 
     list.forEach((voice) => {
       const opt = document.createElement('option');
       opt.value = voice.voiceURI;
       opt.textContent = voice.name + ' (' + voice.lang + ')';
-      if (voice.voiceURI === config.voiceURI) {
+      if (voice.voiceURI === activeVoiceURI) {
         opt.selected = true;
       }
       elSelectVoice.appendChild(opt);
@@ -477,6 +509,10 @@
     syncPlayerModeControls(0);
     syncPlayerModeControls(1);
 
+    if (elToggleNyeRow) {
+      elToggleNyeRow.classList.toggle('hidden', config.uiLang === 'en');
+    }
+
     elToggleNye.checked = config.includeNye;
     elToggleSimplify.checked = config.simplifyYounger;
     elToggleVoiceOnly.checked = config.voiceOnly;
@@ -494,7 +530,8 @@
     });
 
     speech.updateSettings({
-      voiceURI: config.voiceURI,
+      lang: config.uiLang,
+      voiceURI: getActiveVoiceURI(),
       rate: config.speechRate,
       pitch: config.speechPitch
     });
@@ -508,6 +545,7 @@
       const p = config.players[idx];
       const bracket = Questions.getQuestionBracket(p);
       const count = Questions.getWheelLetters(p, {
+        lang: config.uiLang,
         includeNye: config.includeNye,
         simplifyYounger: config.simplifyYounger
       }).length;
@@ -520,7 +558,8 @@
   function persistConfig() {
     config = Storage.saveConfig(config);
     speech.updateSettings({
-      voiceURI: config.voiceURI,
+      lang: config.uiLang,
+      voiceURI: getActiveVoiceURI(),
       rate: config.speechRate,
       pitch: config.speechPitch
     });
@@ -536,6 +575,12 @@
     elScreenGame.classList.toggle('hidden', nextScreen !== 'game');
     elScreenSummary.classList.toggle('hidden', nextScreen !== 'summary');
     elGameHeaderControls.classList.toggle('hidden', nextScreen !== 'game');
+
+    if (elBtnLangToggle) {
+      const canSwitchLang = nextScreen === 'setup';
+      elBtnLangToggle.classList.toggle('hidden', !canSwitchLang);
+      elBtnLangToggle.disabled = !canSwitchLang;
+    }
 
     if (nextScreen !== 'game') {
       elOverlayTransition.classList.add('hidden');
@@ -602,24 +647,33 @@
     matchState = Engine.createMatch(config, excludeSet);
     lastMatchQuestionIds = new Set(matchState.matchQuestionIds);
 
+    const matchLang = matchState.lang || 'es';
+    speech.updateSettings({
+      lang: matchLang,
+      voiceURI: getActiveVoiceURI(matchLang),
+      rate: config.speechRate,
+      pitch: config.speechPitch
+    });
+
     // Track seen questions in localStorage; once every question in a bracket has been played,
     // clear older history for that bracket while preserving the just-dealt match as seen
     let updatedSeen = Storage.recordSeenQuestionIds(matchState.matchQuestionIds);
     seenQuestionIds = new Set(updatedSeen);
 
+    const activeBank = Questions.getQuestionBank(matchLang);
     matchState.players.forEach((player) => {
-      const bracketPool = Questions.QUESTION_BANK[player.bracket] || {};
+      const bracketPool = activeBank[player.bracket] || {};
       const totalInBracket = Object.keys(bracketPool).reduce(
         (acc, l) => acc + (Array.isArray(bracketPool[l]) ? bracketPool[l].length : 0),
         0
       );
-      const prefix = player.bracket + ':';
+      const prefix = matchLang === 'en' ? 'en:' + player.bracket + ':' : player.bracket + ':';
       let seenInBracket = 0;
       seenQuestionIds.forEach((id) => {
         if (id.startsWith(prefix)) seenInBracket++;
       });
       if (totalInBracket > 0 && seenInBracket >= totalInBracket) {
-        Storage.clearSeenQuestionIdsForBracket(player.bracket);
+        Storage.clearSeenQuestionIdsForBracket(player.bracket, undefined, matchLang);
         const keepCurrent = Array.from(matchState.matchQuestionIds).filter((id) => id.startsWith(prefix));
         updatedSeen = Storage.recordSeenQuestionIds(keepCurrent);
         seenQuestionIds = new Set(updatedSeen);
@@ -742,7 +796,7 @@
     transitionAnimFrameId = requestAnimationFrame(animateBar);
 
     // Speak quick turn announcement without overlapping clue
-    const turnAnnouncement = I18n.formatSpokenTurn(activePlayer.name);
+    const turnAnnouncement = I18n.formatSpokenTurn(activePlayer.name, getMatchLang());
     let speechFinished = !speech.isTtsSupported;
     let timerFinished = false;
 
@@ -822,7 +876,7 @@
       clueAutoReadDone = false;
     }
 
-    const spokenText = I18n.formatSpokenClue(entry.question);
+    const spokenText = I18n.formatSpokenClue(entry.question, getMatchLang());
 
     speech.speak(spokenText).then((res) => {
       if (myCycle !== questionCycleId || screen !== 'game' || !matchState || matchState.phase !== 'playing') {
@@ -909,8 +963,10 @@
 
     // Check every recognition alternative: prioritize 'replay', 'pass', or 'correct' hits
     let bestEval = null;
+    const matchLang = getMatchLang();
     for (const alt of candidateList) {
       const evaluated = Matcher.evaluateAnswer(alt, activeEntry.question, {
+        lang: matchLang,
         age: activePlayer.age,
         isAdult: activePlayer.type === 'adult'
       });
@@ -995,7 +1051,7 @@
       if (speech.isTtsSupported && res.revealedAnswer) {
         revealSpeechTimerId = setTimeout(() => {
           if (myCycle !== questionCycleId || screen !== 'game') return;
-          speech.speak(I18n.formatSpokenReveal(res.revealedAnswer));
+          speech.speak(I18n.formatSpokenReveal(res.revealedAnswer, getMatchLang()));
         }, 320);
       }
     } else {
@@ -1163,8 +1219,9 @@
 
     // Compute & save personal best records once per finished match
     if (matchState && !matchState._recordResults) {
+      const matchLang = getMatchLang();
       matchState._recordResults = matchState.players.map((player) =>
-        Storage.checkAndSaveRecord(player, Engine.getStats(player))
+        Storage.checkAndSaveRecord(player, Engine.getStats(player), undefined, matchLang)
       );
     }
 
@@ -1586,8 +1643,10 @@
 
   // ==================== Event Wiring ====================
   function bindEvents() {
-    // UI language switch
+    // UI & game language switch (only available on setup screen)
     elBtnLangToggle.addEventListener('click', () => {
+      if (screen !== 'setup') return;
+      speech.cancelSpeech();
       config.uiLang = config.uiLang === 'es' ? 'en' : 'es';
       persistConfig();
       applyTranslations();
@@ -1729,7 +1788,7 @@
     });
 
     elSelectVoice.addEventListener('change', () => {
-      config.voiceURI = elSelectVoice.value;
+      setActiveVoiceURI(elSelectVoice.value);
       persistConfig();
     });
 
