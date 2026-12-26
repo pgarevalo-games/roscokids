@@ -92,7 +92,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 20px;
+  padding: calc(10px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 10px calc(20px + env(safe-area-inset-left));
   background: rgba(6, 13, 31, 0.85);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
@@ -236,7 +236,7 @@ body {
 .app-main {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 16px 20px 28px;
+  padding: 16px calc(20px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
 }
 
 .screen {
@@ -276,6 +276,25 @@ body {
   display: flex;
   justify-content: center;
   margin-top: 10px;
+}
+
+.install-app-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.install-app-btn {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.16);
+  color: #e0f2fe;
+  font-weight: 700;
+  padding: 7px 15px;
+}
+
+.install-app-btn:hover {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: var(--p0-accent);
 }
 
 .mode-switch {
@@ -1796,6 +1815,22 @@ kbd {
   color: var(--text-muted);
 }
 
+.install-ios-card {
+  max-width: 420px;
+}
+
+.install-ios-steps {
+  margin: 0 0 20px;
+  padding-left: 20px;
+  text-align: left;
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+
 .primary-small-btn,
 .ghost-small-btn,
 .secondary-cta-btn {
@@ -2170,7 +2205,7 @@ kbd {
 
 @media (max-width: 600px) {
   .top-bar {
-    padding: 8px 10px;
+    padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));
     gap: 6px;
   }
 
@@ -2206,7 +2241,7 @@ kbd {
   }
 
   .app-main {
-    padding: 12px 12px 24px;
+    padding: 12px calc(12px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   }
 
   .sliders-row {

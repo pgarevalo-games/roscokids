@@ -674,6 +674,77 @@ test('Hub back button strings match MathJump in Spanish and English', () => {
   assert.strictEqual(en.backHubAria, 'Back to pgarevalo-games hub');
 });
 
+console.log('\n5. Mobile App Shortcut / PWA Integrity Tests');
+
+test('Web App Manifest, PNG icons, meta tags, and Service Worker precache stay valid and in sync', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const rootDir = path.join(__dirname, '..');
+
+  const manifestPath = path.join(rootDir, 'manifest.webmanifest');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+
+  assert.strictEqual(manifest.name, 'RoscoKids');
+  assert.strictEqual(manifest.short_name, 'RoscoKids');
+  assert.strictEqual(manifest.start_url, './');
+  assert.strictEqual(manifest.scope, './');
+  assert.strictEqual(manifest.display, 'standalone');
+  assert.strictEqual(manifest.theme_color, '#050b1a');
+  assert.strictEqual(manifest.background_color, '#050b1a');
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
+
+  const has192 = manifest.icons.some((i) => i.sizes === '192x192' && i.type === 'image/png');
+  const has512 = manifest.icons.some((i) => i.sizes === '512x512' && i.type === 'image/png' && i.purpose === 'any');
+  const hasMaskable = manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable');
+  assert.ok(has192, 'Manifest must include a 192x192 PNG icon');
+  assert.ok(has512, 'Manifest must include a 512x512 PNG icon');
+  assert.ok(hasMaskable, 'Manifest must include a 512x512 maskable PNG icon');
+
+  const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (const icon of manifest.icons) {
+    const iconFile = path.join(rootDir, icon.src);
+    assert.ok(fs.existsSync(iconFile), `Missing manifest icon file: ${icon.src}`);
+    const header = fs.readFileSync(iconFile).subarray(0, 8);
+    assert.ok(header.equals(pngSig), `Icon is not a valid PNG: ${icon.src}`);
+  }
+
+  const appleIconPath = path.join(rootDir, 'assets/apple-touch-icon.png');
+  assert.ok(fs.existsSync(appleIconPath), 'Missing assets/apple-touch-icon.png');
+  assert.ok(fs.readFileSync(appleIconPath).subarray(0, 8).equals(pngSig), 'apple-touch-icon.png must be a valid PNG');
+
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  assert.ok(html.includes('<link rel="manifest" href="manifest.webmanifest" />'), 'index.html missing manifest link');
+  assert.ok(html.includes('<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />'), 'index.html missing apple-touch-icon');
+  assert.ok(html.includes('<meta name="theme-color" content="#050b1a" />'), 'index.html missing theme-color');
+  assert.ok(html.includes('<meta name="apple-mobile-web-app-capable" content="yes" />'), 'index.html missing apple-mobile-web-app-capable');
+  assert.ok(html.includes('<meta name="mobile-web-app-capable" content="yes" />'), 'index.html missing mobile-web-app-capable');
+  assert.ok(html.includes('<meta name="apple-mobile-web-app-title" content="RoscoKids" />'), 'index.html missing apple-mobile-web-app-title');
+
+  // Verify sw.js precache list exists on disk and includes every local stylesheet/script from index.html
+  const swSrc = fs.readFileSync(path.join(rootDir, 'sw.js'), 'utf8');
+  const precacheMatch = swSrc.match(/PRECACHE_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+  assert.ok(precacheMatch, 'sw.js missing PRECACHE_ASSETS array');
+  const precacheUrls = Array.from(precacheMatch[1].matchAll(/'([^']+)'/g), (m) => m[1]);
+  assert.ok(precacheUrls.length >= 20, 'sw.js precache list unexpectedly short');
+
+  for (const relUrl of precacheUrls) {
+    if (relUrl === './') continue;
+    const cleanRel = relUrl.replace(/^\.\//, '').split('?')[0];
+    assert.ok(fs.existsSync(path.join(rootDir, cleanRel)), `sw.js precache entry does not exist: ${relUrl}`);
+  }
+
+  const localRefs = Array.from(html.matchAll(/(?:href|src)="((?:css|js)\/[^"]+)"/g), (m) => './' + m[1]);
+  for (const ref of localRefs) {
+    assert.ok(precacheUrls.includes(ref), `sw.js PRECACHE_ASSETS is missing local asset from index.html: ${ref}`);
+  }
+
+  // Verify ES & EN install strings exist
+  for (const lang of ['es', 'en']) {
+    const s = I18n.getStrings(lang);
+    assert.ok(s.installAppBtn && s.installAppAria && s.installIosTitle && s.installIosStep1 && s.installIosStep2 && s.installIosCloseBtn);
+  }
+});
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) {
   process.exit(1);

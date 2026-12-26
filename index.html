@@ -2,10 +2,20 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>RoscoKids — Juego del Rosco por voz para 1 o 2 jugadores</title>
+  <meta name="description" content="Juego del Rosco por voz para 1 o 2 jugadores, con pistas habladas para niños y adultos." />
+  <meta name="theme-color" content="#050b1a" />
+  <meta name="application-name" content="RoscoKids" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="RoscoKids" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="css/styles.css?v=12" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="css/styles.css?v=14" />
   <script defer src="/assets/analytics.js" data-optional="analytics"></script>
 </head>
 <body>
@@ -82,6 +92,17 @@
               <span data-i18n="mode2Players">2 Jugadores</span>
             </button>
           </div>
+        </div>
+        <div id="install-app-wrap" class="install-app-wrap hidden">
+          <button
+            type="button"
+            id="btn-install-app"
+            class="chip-btn install-app-btn"
+            aria-label="Crear acceso directo en la pantalla de inicio"
+          >
+            <span aria-hidden="true">📲</span>
+            <span data-i18n="installAppBtn">Instalar como app</span>
+          </button>
         </div>
       </div>
 
@@ -609,6 +630,24 @@
     </div>
   </div>
 
+  <!-- ==================== IOS INSTALL GUIDE OVERLAY ==================== -->
+  <div id="overlay-install-ios" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="install-ios-title">
+    <div class="pause-card install-ios-card">
+      <div class="pause-icon" aria-hidden="true">📲</div>
+      <h2 id="install-ios-title" data-i18n="installIosTitle">Instalar RoscoKids</h2>
+      <p data-i18n="installIosSubtitle">Añade un acceso directo a tu pantalla de inicio para abrirlo como una app:</p>
+      <ol class="install-ios-steps">
+        <li data-i18n="installIosStep1">Pulsa el botón Compartir (⬆) en la barra del navegador.</li>
+        <li data-i18n="installIosStep2">Elige «Añadir a pantalla de inicio» y pulsa «Añadir».</li>
+      </ol>
+      <div class="pause-actions">
+        <button type="button" id="btn-install-ios-close" class="primary-small-btn" data-i18n="installIosCloseBtn">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts loaded in clean dependency order (works over GitHub Pages, localhost, and file://) -->
   <script>
     window.__roscoBootErrors = [];
@@ -633,7 +672,7 @@
       }
     }, true);
   </script>
-  <script charset="UTF-8" src="js/i18n.js?v=12"></script>
+  <script charset="UTF-8" src="js/i18n.js?v=14"></script>
   <script charset="UTF-8" src="js/storage.js?v=12"></script>
   <script charset="UTF-8" src="js/questions.js?v=12"></script>
   <script charset="UTF-8" src="js/questions-extra.js?v=12"></script>
@@ -650,7 +689,7 @@
   <script charset="UTF-8" src="js/camera.js?v=12"></script>
   <script charset="UTF-8" src="js/wheel.js?v=12"></script>
   <script charset="UTF-8" src="js/gameEngine.js?v=12"></script>
-  <script charset="UTF-8" src="js/app.js?v=13"></script>
+  <script charset="UTF-8" src="js/app.js?v=14"></script>
   <script>
     setTimeout(function () {
       if (!window.RoscoKids || !window.RoscoKids._appBooted) {

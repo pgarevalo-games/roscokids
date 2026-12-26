@@ -31,6 +31,7 @@
   let feedbackTimerId = null;
   let echoResumeTimerId = null;
   let reviewOpen = false;
+  let deferredInstallPrompt = null;
 
   // ==================== DOM References ====================
   const $ = (id) => document.getElementById(id);
@@ -129,6 +130,11 @@
   const elOverlayPause = $('overlay-pause');
   const elBtnResumeMatch = $('btn-resume-match');
   const elBtnPauseSetup = $('btn-pause-setup');
+
+  const elInstallAppWrap = $('install-app-wrap');
+  const elBtnInstallApp = $('btn-install-app');
+  const elOverlayInstallIos = $('overlay-install-ios');
+  const elBtnInstallIosClose = $('btn-install-ios-close');
 
   const elConfettiLayer = $('confetti-layer');
   const elSummaryWinnerTitle = $('summary-winner-title');
@@ -322,6 +328,10 @@
 
     if (elBtnBackHub) {
       elBtnBackHub.setAttribute('aria-label', strings.backHubAria);
+    }
+
+    if (elBtnInstallApp) {
+      elBtnInstallApp.setAttribute('aria-label', strings.installAppAria);
     }
 
     elLangEs.classList.toggle('is-selected', config.uiLang === 'es');
@@ -1855,6 +1865,11 @@
 
     // Keyboard Shortcuts for Adult Host / Fast Control
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && elOverlayInstallIos && !elOverlayInstallIos.classList.contains('hidden')) {
+        e.preventDefault();
+        closeInstallIosModal();
+        return;
+      }
       if (screen !== 'game' || !matchState) return;
       const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
@@ -1925,6 +1940,136 @@
       camera.stop();
       releaseWakeLock();
     });
+
+    // Mobile PWA install button & iOS home-screen guide modal
+    if (elBtnInstallApp) {
+      elBtnInstallApp.addEventListener('click', () => {
+        handleInstallAppClick();
+      });
+    }
+
+    if (elBtnInstallIosClose) {
+      elBtnInstallIosClose.addEventListener('click', () => {
+        closeInstallIosModal();
+      });
+    }
+
+    if (elOverlayInstallIos) {
+      elOverlayInstallIos.addEventListener('click', (e) => {
+        if (e.target === elOverlayInstallIos) {
+          closeInstallIosModal();
+        }
+      });
+    }
+  }
+
+  // ==================== Mobile App Shortcut / PWA Support ====================
+  function isStandaloneMode() {
+    const mqStandalone =
+      typeof window.matchMedia === 'function' &&
+      (window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches);
+    const iosStandalone = typeof window.navigator !== 'undefined' && window.navigator.standalone === true;
+    return Boolean(mqStandalone || iosStandalone);
+  }
+
+  function isIosMobileBrowser() {
+    if (typeof window.navigator === 'undefined') return false;
+    const ua = String(window.navigator.userAgent || '');
+    const isIosUa = /iphone|ipad|ipod/i.test(ua);
+    const isIpadOs = window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
+    return isIosUa || isIpadOs;
+  }
+
+  function updateInstallButtonVisibility() {
+    if (!elInstallAppWrap) return;
+    if (isStandaloneMode()) {
+      elInstallAppWrap.classList.add('hidden');
+      return;
+    }
+    const canInstall = Boolean(deferredInstallPrompt) || isIosMobileBrowser();
+    elInstallAppWrap.classList.toggle('hidden', !canInstall);
+  }
+
+  function openInstallIosModal() {
+    if (!elOverlayInstallIos) return;
+    elOverlayInstallIos.classList.remove('hidden');
+  }
+
+  function closeInstallIosModal() {
+    if (!elOverlayInstallIos) return;
+    elOverlayInstallIos.classList.add('hidden');
+  }
+
+  async function handleInstallAppClick() {
+    if (deferredInstallPrompt) {
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        trackEvent('rosco_pwa_install', {
+          platform: 'native_prompt',
+          outcome: choice && choice.outcome ? choice.outcome : 'unknown'
+        });
+      } catch (_err) {
+        // Ignore cancelled or unavailable prompt errors
+      }
+      updateInstallButtonVisibility();
+      return;
+    }
+
+    if (isIosMobileBrowser()) {
+      trackEvent('rosco_pwa_install', {
+        platform: 'ios_guide',
+        outcome: 'guide_opened'
+      });
+      openInstallIosModal();
+    }
+  }
+
+  function initPwaSupport() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtonVisibility();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      closeInstallIosModal();
+      updateInstallButtonVisibility();
+      trackEvent('rosco_pwa_install', {
+        platform: 'native_prompt',
+        outcome: 'installed'
+      });
+    });
+
+    if (typeof window.matchMedia === 'function') {
+      const standaloneMq = window.matchMedia('(display-mode: standalone)');
+      if (standaloneMq && typeof standaloneMq.addEventListener === 'function') {
+        standaloneMq.addEventListener('change', updateInstallButtonVisibility);
+      }
+    }
+
+    updateInstallButtonVisibility();
+
+    // Register Service Worker over HTTPS or localhost (never over file://)
+    const isSecureHost =
+      window.location &&
+      (window.location.protocol === 'https:' ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1');
+    if (isSecureHost && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      const registerSw = () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      };
+      if (document.readyState === 'complete') {
+        registerSw();
+      } else {
+        window.addEventListener('load', registerSw, { once: true });
+      }
+    }
   }
 
   // ==================== Boot ====================
@@ -1940,6 +2085,7 @@
       // Ignore partial sync errors
     }
     bindEvents();
+    initPwaSupport();
     setScreen('setup');
     global.RoscoKids._appBooted = true;
   }
